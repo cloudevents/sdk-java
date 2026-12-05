@@ -21,6 +21,7 @@ import io.cloudevents.CloudEventData;
 import io.cloudevents.SpecVersion;
 import io.cloudevents.core.format.EventFormat;
 import io.cloudevents.core.message.MessageWriter;
+import io.cloudevents.core.message.impl.HttpHeaderValues;
 import io.cloudevents.rw.CloudEventRWException;
 import io.cloudevents.rw.CloudEventWriter;
 import io.vertx.core.buffer.Buffer;
@@ -51,7 +52,7 @@ public class VertxHttpServerResponseMessageWriterImpl implements MessageWriter<C
         if (headerName == null) {
             headerName = "ce-" + name;
         }
-        this.response.putHeader(headerName, value);
+        this.response.putHeader(headerName, HttpHeaderValues.encode(name, value));
         return this;
     }
 
