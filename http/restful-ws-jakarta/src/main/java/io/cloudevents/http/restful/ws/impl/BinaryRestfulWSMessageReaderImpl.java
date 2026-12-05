@@ -21,6 +21,7 @@ import io.cloudevents.SpecVersion;
 import io.cloudevents.core.data.BytesCloudEventData;
 import io.cloudevents.core.impl.StringUtils;
 import io.cloudevents.core.message.impl.BaseGenericBinaryMessageReaderImpl;
+import io.cloudevents.core.message.impl.HttpHeaderValues;
 
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MultivaluedMap;
@@ -57,7 +58,8 @@ public final class BinaryRestfulWSMessageReaderImpl extends BaseGenericBinaryMes
 
     @Override
     protected void forEachHeader(BiConsumer<String, String> fn) {
-        this.headers.forEach((k, v) -> fn.accept(k, v.get(0)));
+        this.headers.forEach((k, v) ->
+            fn.accept(k, isCloudEventsHeader(k) ? HttpHeaderValues.decode(toCloudEventsKey(k), v.get(0)) : v.get(0)));
     }
 
     @Override
