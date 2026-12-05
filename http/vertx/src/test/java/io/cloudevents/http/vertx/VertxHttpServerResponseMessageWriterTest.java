@@ -19,6 +19,7 @@ package io.cloudevents.http.vertx;
 
 import io.cloudevents.CloudEvent;
 import io.cloudevents.SpecVersion;
+import io.cloudevents.core.builder.CloudEventBuilder;
 import io.cloudevents.core.mock.CSVFormat;
 import io.cloudevents.types.Time;
 import io.vertx.core.MultiMap;
@@ -243,6 +244,22 @@ public class VertxHttpServerResponseMessageWriterTest {
                     .add("ce-subject", SUBJECT)
                     .add("ce-time", Time.writeTime(TIME)),
                 Buffer.buffer(DATA_TEXT_SERIALIZED)
+            ),
+            // Percent-encoded header values
+            Arguments.of(
+                CloudEventBuilder.v1()
+                    .withId(ID)
+                    .withType(TYPE)
+                    .withSource(SOURCE)
+                    .withSubject(" 100% \"sure\" \u20AC")
+                    .build(),
+                MultiMap.caseInsensitiveMultiMap()
+                    .add("ce-specversion", SpecVersion.V1.toString())
+                    .add("ce-id", ID)
+                    .add("ce-type", TYPE)
+                    .add("ce-source", SOURCE.toString())
+                    .add("ce-subject", "%20100%25 %22sure%22 %E2%82%AC"),
+                null
             )
         );
     }
