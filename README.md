@@ -35,9 +35,9 @@ Supported features of the specification:
 |                                                        | [v0.3](https://github.com/cloudevents/spec/tree/v0.3) | [v1.0](https://github.com/cloudevents/spec/tree/v1.0) |
 |:------------------------------------------------------:|:-----------------------------------------------------:|:-----------------------------------------------------:|
 |                    CloudEvents Core                    |                  :heavy_check_mark:                   |                  :heavy_check_mark:                   |
-|                 AMQP Protocol Binding                  |                          :x:                          |                          :x:                          |
+|                 AMQP Protocol Binding                  |                   :heavy_check_mark:                  |                   :heavy_check_mark:                  |
 |                    - [Proton](amqp)                    |                  :heavy_check_mark:                   |                  :heavy_check_mark:                   |
-|                   AVRO Event Format                    |                          :x:                          |                          :x:                          |
+|   [Avro Compact Event Format](formats/avro-compact)    |                          :x:                          |                   :heavy_check_mark:                  |
 |                 HTTP Protocol Binding                  |                  :heavy_check_mark:                   |                  :heavy_check_mark:                   |
 |                 - [Vert.x](http/vertx)                 |                  :heavy_check_mark:                   |                  :heavy_check_mark:                   |
 | - [Jakarta EE 9+ Restful WS](http/restful-ws-jakarta)  |                  :heavy_check_mark:                   |                  :heavy_check_mark:                   |
