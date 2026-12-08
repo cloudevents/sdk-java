@@ -49,6 +49,16 @@ class CloudEventMessageConverterTests {
 
 	private CloudEventMessageConverter converter = new CloudEventMessageConverter();
 
+	private static MessageBuilder<byte[]> kafkaMessage() {
+		return MessageBuilder.withPayload(bytes("hello")).setHeader("ce_specversion", bytes("1.0"))
+				.setHeader("ce_id", bytes("12345")).setHeader("ce_source", bytes("https://spring.io/events"))
+				.setHeader("ce_type", bytes("io.spring.event"));
+	}
+
+	private static byte[] bytes(String value) {
+		return value.getBytes(StandardCharsets.UTF_8);
+	}
+
 	@Test
 	void noSpecVersion() {
 		Message<?> message = MessageBuilder.withPayload(new byte[0]).build();
@@ -107,6 +117,94 @@ class CloudEventMessageConverterTests {
 		assertThat(event.getId()).isEqualTo("12345");
 		assertThat(event.getSource()).isEqualTo(URI.create("https://spring.io/events"));
 		assertThat(event.getType()).isEqualTo("io.spring.event");
+	}
+
+	@Test
+	void structuredCloudEventFromKafka() {
+		Message<?> message = MessageBuilder.withPayload(bytes(JSON))
+				.setHeader("content-type", bytes("application/cloudevents+json")).build();
+		CloudEvent event = (CloudEvent) converter.fromMessage(message, CloudEvent.class);
+		assertThat(event.getId()).isEqualTo("12345");
+		assertThat(event.getSource()).isEqualTo(URI.create("https://spring.io/events"));
+		assertThat(event.getType()).isEqualTo("io.spring.event");
+		assertThat(event.getDataContentType()).isEqualTo("application/json");
+	}
+
+	@Test
+	void structuredCloudEventFromKafkaWithDefaultContentType() {
+		Message<?> message = MessageBuilder.withPayload(bytes(JSON))
+				.setHeader("content-type", bytes("application/cloudevents+json"))
+				.setHeader(MessageHeaders.CONTENT_TYPE, "application/json").build();
+		CloudEvent event = (CloudEvent) converter.fromMessage(message, CloudEvent.class);
+		assertThat(event.getId()).isEqualTo("12345");
+	}
+
+	@Test
+	void structuredContentTypeWinsOverKafkaContentType() {
+		Message<?> message = MessageBuilder.withPayload(bytes(JSON))
+				.setHeader(MessageHeaders.CONTENT_TYPE, "application/cloudevents+json")
+				.setHeader("content-type", "application/json").build();
+		CloudEvent event = (CloudEvent) converter.fromMessage(message, CloudEvent.class);
+		assertThat(event.getId()).isEqualTo("12345");
+	}
+
+	@Test
+	void binaryCloudEventFromKafka() {
+		Message<?> message = kafkaMessage().setHeader("ce_subject", bytes("caf\u00e9")).setHeader("ce_ext", bytes("1"))
+				.setHeader("content-type", bytes("text/plain")).build();
+		CloudEvent event = (CloudEvent) converter.fromMessage(message, CloudEvent.class);
+		assertThat(event.getSpecVersion()).isEqualTo(SpecVersion.V1);
+		assertThat(event.getId()).isEqualTo("12345");
+		assertThat(event.getSource()).isEqualTo(URI.create("https://spring.io/events"));
+		assertThat(event.getType()).isEqualTo("io.spring.event");
+		assertThat(event.getSubject()).isEqualTo("caf\u00e9");
+		assertThat(event.getExtension("ext")).isEqualTo("1");
+		assertThat(event.getDataContentType()).isEqualTo("text/plain");
+		assertThat(event.getData().toBytes()).isEqualTo(bytes("hello"));
+	}
+
+	@Test
+	void kafkaContentTypeWinsInKafkaMessage() {
+		Message<?> message = kafkaMessage().setHeader("content-type", bytes("text/plain"))
+				.setHeader(MessageHeaders.CONTENT_TYPE, "application/json").build();
+		CloudEvent event = (CloudEvent) converter.fromMessage(message, CloudEvent.class);
+		assertThat(event.getDataContentType()).isEqualTo("text/plain");
+	}
+
+	@Test
+	void contentTypeUsedInKafkaMessageWithoutKafkaContentType() {
+		Message<?> message = kafkaMessage().setHeader(MessageHeaders.CONTENT_TYPE, "application/json").build();
+		CloudEvent event = (CloudEvent) converter.fromMessage(message, CloudEvent.class);
+		assertThat(event.getDataContentType()).isEqualTo("application/json");
+	}
+
+	@Test
+	void unsupportedEventFormatInKafkaMessage() {
+		Message<?> message = kafkaMessage().setHeader(MessageHeaders.CONTENT_TYPE, "application/cloudevents+foo").build();
+		assertThatExceptionOfType(CloudEventRWException.class)
+				.isThrownBy(() -> converter.fromMessage(message, CloudEvent.class));
+	}
+
+	@Test
+	void canonicalHeadersIgnoredInKafkaMessage() {
+		Message<?> message = kafkaMessage().setHeader("ce-id", "other").setHeader("ce-ext", "x").build();
+		CloudEvent event = (CloudEvent) converter.fromMessage(message, CloudEvent.class);
+		assertThat(event.getId()).isEqualTo("12345");
+		assertThat(event.getExtensionNames()).isEmpty();
+	}
+
+	@Test
+	void kafkaHeadersIgnoredInCanonicalMessage() {
+		Message<?> message = MessageBuilder.withPayload(new byte[0]).setHeader("ce-specversion", "1.0")
+				.setHeader("ce-id", "12345").setHeader("ce-source", "https://spring.io/events")
+				.setHeader("ce-type", "io.spring.event")
+				.setHeader("ce_specversion", "0.3").setHeader("ce_id", "other").setHeader("ce_not_an_attribute", "x")
+				.setHeader("content-type", "application/cloudevents+json").build();
+		CloudEvent event = (CloudEvent) converter.fromMessage(message, CloudEvent.class);
+		assertThat(event.getSpecVersion()).isEqualTo(SpecVersion.V1);
+		assertThat(event.getId()).isEqualTo("12345");
+		assertThat(event.getDataContentType()).isNull();
+		assertThat(event.getExtensionNames()).isEmpty();
 	}
 
 	@Test

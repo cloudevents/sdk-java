@@ -142,6 +142,9 @@ public static class CloudEventMessageConverterConfiguration {
 }
 ```
 
+The converter writes headers with a `ce-` prefix.
+It can read those and the header names of the Kafka protocol binding, which are `content-type` and names with a `ce_` prefix.
+
 A simple echo with Spring Cloud Function could then be written as:
 
 ```java
@@ -157,6 +160,19 @@ public Function<CloudEvent, CloudEvent> events() {
 ```
 
 (If the application was a webapp with `spring-cloud-function-web` you would need the HTTP converters or codecs as well, per the example above.)
+
+For `@KafkaListener` methods in a Spring Boot application, register the `CloudEventMessageConverter` in a `RecordMessageConverter`:
+
+```java
+@Bean
+public RecordMessageConverter recordMessageConverter() {
+	MessagingMessageConverter converter = new MessagingMessageConverter();
+	converter.setMessagingConverter(new CompositeMessageConverter(List.of(new CloudEventMessageConverter())));
+	return converter;
+}
+```
+
+Use the `ByteArrayDeserializer` for the values, since the default `StringDeserializer` changes binary data.
 
 ### Generic Encoder and Decoder
 
