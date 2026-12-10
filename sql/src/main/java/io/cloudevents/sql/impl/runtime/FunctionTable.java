@@ -4,6 +4,7 @@ import io.cloudevents.sql.Function;
 import io.cloudevents.sql.impl.functions.*;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -21,8 +22,8 @@ public class FunctionTable {
                 new InfallibleOneArgumentFunction<>("LENGTH", String.class, Integer.class, String::length),
                 new ConcatFunction(),
                 new ConcatWSFunction(),
-                new InfallibleOneArgumentFunction<>("LOWER", String.class, String.class, String::toLowerCase),
-                new InfallibleOneArgumentFunction<>("UPPER", String.class, String.class, String::toUpperCase),
+                new InfallibleOneArgumentFunction<>("LOWER", String.class, String.class, s -> s.toLowerCase(Locale.ROOT)),
+                new InfallibleOneArgumentFunction<>("UPPER", String.class, String.class, s -> s.toUpperCase(Locale.ROOT)),
                 new InfallibleOneArgumentFunction<>("TRIM", String.class, String.class, String::trim),
                 new LeftFunction(),
                 new RightFunction(),

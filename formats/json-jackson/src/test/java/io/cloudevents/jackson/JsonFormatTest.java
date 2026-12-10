@@ -38,6 +38,7 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -112,6 +113,21 @@ class JsonFormatTest {
         CloudEvent deserialized = getFormat().withForceExtensionNameLowerCaseDeserialization().deserialize(loadFile(inputFile));
         assertThat(deserialized)
             .isEqualTo(output);
+    }
+
+    @Test
+    void deserializeWithUpperCaseExtensionNameInTurkishLocale() {
+        Locale defaultLocale = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            byte[] input = "{\"specversion\":\"1.0\",\"id\":\"1\",\"type\":\"t\",\"source\":\"/s\",\"traceId\":\"abc\"}"
+                .getBytes(StandardCharsets.UTF_8);
+            CloudEvent deserialized = getFormat().withForceExtensionNameLowerCaseDeserialization().deserialize(input);
+            assertThat(deserialized.getExtension("traceid"))
+                .isEqualTo("abc");
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
     }
 
     @ParameterizedTest

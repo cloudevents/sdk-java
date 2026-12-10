@@ -11,6 +11,7 @@ import org.antlr.v4.runtime.misc.Interval;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class FunctionInvocationExpression extends BaseExpression {
 
@@ -19,7 +20,7 @@ public class FunctionInvocationExpression extends BaseExpression {
 
     public FunctionInvocationExpression(Interval expressionInterval, String expressionText, String functionName, List<ExpressionInternal> arguments) {
         super(expressionInterval, expressionText);
-        this.functionName = functionName.toUpperCase();
+        this.functionName = functionName.toUpperCase(Locale.ROOT);
         this.arguments = arguments;
     }
 
