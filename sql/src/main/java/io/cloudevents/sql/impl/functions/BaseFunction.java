@@ -2,6 +2,7 @@ package io.cloudevents.sql.impl.functions;
 
 import io.cloudevents.sql.Function;
 
+import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -10,7 +11,7 @@ public abstract class BaseFunction implements Function {
     private final String name;
 
     protected BaseFunction(String name) {
-        this.name = name.toUpperCase();
+        this.name = name.toUpperCase(Locale.ROOT);
     }
 
     @Override

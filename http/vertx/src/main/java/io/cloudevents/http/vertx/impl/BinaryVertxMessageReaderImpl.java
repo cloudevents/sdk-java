@@ -25,6 +25,7 @@ import io.vertx.core.MultiMap;
 import io.vertx.core.buffer.Buffer;
 import io.vertx.core.http.HttpHeaders;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 
@@ -51,7 +52,7 @@ public class BinaryVertxMessageReaderImpl extends BaseGenericBinaryMessageReader
 
     @Override
     protected String toCloudEventsKey(String key) {
-        return key.substring(CloudEventsHeaders.CE_PREFIX.length()).toLowerCase();
+        return key.substring(CloudEventsHeaders.CE_PREFIX.length()).toLowerCase(Locale.ROOT);
     }
 
     @Override
