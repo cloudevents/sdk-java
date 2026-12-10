@@ -33,7 +33,7 @@
 
     <properties>
         <module-name>io.cloudevents.formats.avro.compact</module-name>
-        <avro.version>1.12.1</avro.version>
+        <avro.version>1.12.2</avro.version>
     </properties>
 
     <build>

@@ -26,6 +26,7 @@ import io.cloudevents.core.format.EventFormat;
 import io.cloudevents.core.format.EventSerializationException;
 import io.cloudevents.rw.CloudEventDataMapper;
 import io.cloudevents.v1.avro.compact.CloudEvent.Builder;
+import org.apache.avro.util.ClassSecurityValidator;
 
 import java.net.URI;
 import java.nio.ByteBuffer;
@@ -42,6 +43,14 @@ import java.util.Map;
 public class AvroCompactFormat implements EventFormat {
 
     public static final String AVRO_COMPACT_CONTENT_TYPE = "application/cloudevents+avrocompact";
+
+    static {
+        ClassSecurityValidator.setGlobal(ClassSecurityValidator.composite(
+                ClassSecurityValidator.getGlobal(),
+                ClassSecurityValidator.builder()
+                        .add(io.cloudevents.v1.avro.compact.CloudEvent.class)
+                        .build()));
+    }
 
     @Override
     public byte[] serialize(CloudEvent from) throws EventSerializationException {
