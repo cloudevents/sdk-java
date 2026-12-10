@@ -72,8 +72,8 @@ public class AvroCompactFormat implements EventFormat {
                 to.setDataschema(from.getDataSchema().toString());
 
             CloudEventData data = from.getData();
-            if (data != null)
-                to.setData(ByteBuffer.wrap(data.toBytes()));
+            // set null explicitly because the default in the schema is the text "null"
+            to.setData(data == null ? null : ByteBuffer.wrap(data.toBytes()));
             return to.build().toByteBuffer().array();
         } catch (Exception e) {
             throw new EventSerializationException(e);
