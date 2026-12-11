@@ -291,7 +291,7 @@ public class VertxMessageFactoryTest {
             // Percent-encoded header values
             Arguments.of(
                 MultiMap.caseInsensitiveMultiMap()
-                    .add("ce-specversion", SpecVersion.V1.toString())
+                    .add("ce-specversion", "\"1.0\"")
                     .add("ce-id", ID)
                     .add("ce-type", TYPE)
                     .add("ce-source", SOURCE.toString())

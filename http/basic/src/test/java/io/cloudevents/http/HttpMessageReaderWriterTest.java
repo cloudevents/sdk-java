@@ -150,7 +150,7 @@ public class HttpMessageReaderWriterTest {
     @Test
     void testReadBinaryDecodesHeaderValues() {
         Map<String, String> headers = createHeaders()
-            .add("ce-specversion", SpecVersion.V1.toString())
+            .add("ce-specversion", "\"1.0\"")
             .add("ce-id", ID)
             .add("ce-type", TYPE)
             .add("ce-source", SOURCE.toString())

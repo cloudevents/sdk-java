@@ -77,6 +77,17 @@ public class TestResource {
     }
 
     @GET
+    @Path("getEventWithQuotedSpecVersion")
+    public Response getEventWithQuotedSpecVersion() {
+        return Response.ok()
+            .header("ce-specversion", "\"1.0\"")
+            .header("ce-id", Data.ID)
+            .header("ce-type", Data.TYPE)
+            .header("ce-source", Data.SOURCE.toString())
+            .build();
+    }
+
+    @GET
     @Path("getEventWithEncodedHeaders")
     public CloudEvent getEventWithEncodedHeaders() {
         return EVENT_WITH_ENCODED_HEADERS;

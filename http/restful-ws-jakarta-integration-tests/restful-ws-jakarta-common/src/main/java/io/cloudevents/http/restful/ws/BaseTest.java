@@ -102,6 +102,15 @@ public abstract class BaseTest {
     }
 
     @Test
+    void getEventWithQuotedSpecVersion() {
+        Response res = getWebTarget().path("getEventWithQuotedSpecVersion").request().buildGet().invoke();
+
+        CloudEvent outEvent = res.readEntity(CloudEvent.class);
+        assertThat(outEvent)
+            .isEqualTo(Data.V1_MIN);
+    }
+
+    @Test
     void getEventWithEncodedHeaders() {
         Response res = getWebTarget().path("getEventWithEncodedHeaders").request().buildGet().invoke();
 
