@@ -60,7 +60,7 @@ public class HttpMessageReader extends BaseGenericBinaryMessageReaderImpl<String
     @Override
     protected void forEachHeader(BiConsumer<String, String> fn) {
         forEachHeader.accept((key, value) ->
-            fn.accept(key, isCloudEventsHeader(key) ? HttpHeaderValues.decode(toCloudEventsKey(key), value) : value));
+            fn.accept(key, isCloudEventsHeader(key) ? HttpHeaderValues.decode(key, value) : value));
     }
 
     @Override

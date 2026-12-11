@@ -59,7 +59,7 @@ public final class BinaryRestfulWSMessageReaderImpl extends BaseGenericBinaryMes
     @Override
     protected void forEachHeader(BiConsumer<String, String> fn) {
         this.headers.forEach((k, v) ->
-            fn.accept(k, isCloudEventsHeader(k) ? HttpHeaderValues.decode(toCloudEventsKey(k), v.get(0)) : v.get(0)));
+            fn.accept(k, isCloudEventsHeader(k) ? HttpHeaderValues.decode(k, v.get(0)) : v.get(0)));
     }
 
     @Override

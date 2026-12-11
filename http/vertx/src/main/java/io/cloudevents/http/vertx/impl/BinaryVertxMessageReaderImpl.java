@@ -58,7 +58,7 @@ public class BinaryVertxMessageReaderImpl extends BaseGenericBinaryMessageReader
     @Override
     protected void forEachHeader(BiConsumer<String, String> fn) {
         this.headers.forEach(e -> fn.accept(e.getKey(), isCloudEventsHeader(e.getKey())
-            ? HttpHeaderValues.decode(toCloudEventsKey(e.getKey()), e.getValue())
+            ? HttpHeaderValues.decode(e.getKey(), e.getValue())
             : e.getValue()));
     }
 

@@ -88,7 +88,7 @@ public final class HttpHeaderValues {
      * quotes that aren't percent-encoded are removed, a backslash within double quotes escapes the next character
      * and percent-encoded bytes are decoded. A {@code %} that isn't followed by two hex digits is kept as is.
      *
-     * @param name  the attribute name, used in the exception
+     * @param name  the attribute or header name, used in the exception
      * @param value the header value
      * @return the attribute value
      * @throws CloudEventRWException if the decoded bytes are not valid UTF-8
