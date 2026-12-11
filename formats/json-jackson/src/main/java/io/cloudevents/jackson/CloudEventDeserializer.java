@@ -169,6 +169,9 @@ class CloudEventDeserializer extends StdDeserializer<CloudEvent> {
                     JsonNode extensionValue = entry.getValue();
 
                     switch (extensionValue.getNodeType()) {
+                        case NULL:
+                            // Ignore extensions with a JSON null value, like null context attributes
+                            break;
                         case BOOLEAN:
                             writer.withContextAttribute(extensionName, extensionValue.booleanValue());
                             break;
