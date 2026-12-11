@@ -44,9 +44,9 @@ class AvroCompactFormatTest {
 
         CloudEvent event = CloudEventBuilder.v1()
                 // mandatory
-                .withId("")
+                .withId("event-id")
                 .withSource(URI.create(""))
-                .withType("")
+                .withType("com.example.created")
                 // optional
                 .withTime(Instant.EPOCH.atOffset(ZoneOffset.UTC))
                 .withSubject("subject")

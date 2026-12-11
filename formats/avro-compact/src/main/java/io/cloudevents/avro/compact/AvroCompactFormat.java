@@ -96,7 +96,7 @@ public class AvroCompactFormat implements EventFormat {
             CloudEventBuilder to = CloudEventBuilder.v1()
                     .withSource(URI.create(from.getSource()))
                     .withType(from.getType())
-                    .withId(from.getType())
+                    .withId(from.getId())
                     .withSubject(from.getSubject())
                     .withDataContentType(from.getDatacontenttype());
 
