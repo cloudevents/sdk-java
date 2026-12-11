@@ -23,6 +23,7 @@ import io.cloudevents.core.format.EventFormat;
 import io.cloudevents.core.message.MessageReader;
 import io.cloudevents.core.message.impl.GenericStructuredMessageReader;
 import io.cloudevents.core.message.impl.MessageUtils;
+import io.cloudevents.core.provider.EventFormatProvider;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageHeaders;
 import org.springframework.messaging.converter.MessageConverter;
@@ -33,7 +34,8 @@ import java.nio.charset.StandardCharsets;
  * A {@link MessageConverter} that can translate to and from a {@link Message
  * Message&lt;byte[]>} or {@link Message Message&lt;String>} and a {@link CloudEvent}. The
  * {@link CloudEventContext} is canonicalized, with key names given a {@code ce-} prefix in the
- * {@link MessageHeaders}.
+ * {@link MessageHeaders}. Messages with the header names of the Kafka protocol binding
+ * ({@code ce_} prefix and {@code content-type}) can be read too.
  *
  * @author Dave Syer
  */
@@ -65,14 +67,14 @@ public class CloudEventMessageConverter implements MessageConverter {
 	}
 
 	private String version(MessageHeaders message) {
-		if (message.containsKey(CloudEventsHeaders.SPEC_VERSION)) {
-			return message.get(CloudEventsHeaders.SPEC_VERSION).toString();
-		}
-		return null;
+		return CloudEventsHeaders.firstValue(message, CloudEventsHeaders.SPEC_VERSION,
+				CloudEventsHeaders.KAFKA_SPEC_VERSION);
 	}
 
 	private MessageReader binaryMessageReader(Message<?> message, SpecVersion version) {
-		return new MessageBinaryMessageReader(version, message.getHeaders(), getBinaryData(message));
+		// One naming per message, so a stray header of the other one can't change the event
+		boolean kafka = message.getHeaders().get(CloudEventsHeaders.SPEC_VERSION) == null;
+		return new MessageBinaryMessageReader(version, message.getHeaders(), getBinaryData(message), kafka);
 	}
 
 	private MessageReader structuredMessageReader(Message<?> message, EventFormat format) {
@@ -80,13 +82,18 @@ public class CloudEventMessageConverter implements MessageConverter {
 	}
 
 	private String contentType(MessageHeaders message) {
-		if (message.containsKey(MessageHeaders.CONTENT_TYPE)) {
-			return message.get(MessageHeaders.CONTENT_TYPE).toString();
+		String contentType = CloudEventsHeaders.firstValue(message, MessageHeaders.CONTENT_TYPE,
+				CloudEventsHeaders.CONTENT_TYPE);
+		if (message.get(CloudEventsHeaders.SPEC_VERSION) != null || isEventFormat(contentType)) {
+			return contentType;
 		}
-		if (message.containsKey(CloudEventsHeaders.CONTENT_TYPE)) {
-			return message.get(CloudEventsHeaders.CONTENT_TYPE).toString();
-		}
-		return null;
+		// Spring Cloud Stream adds a default contentType, which must not hide the one from Kafka
+		return CloudEventsHeaders.firstValue(message, CloudEventsHeaders.KAFKA_CONTENT_TYPE,
+				MessageHeaders.CONTENT_TYPE, CloudEventsHeaders.CONTENT_TYPE);
+	}
+
+	private boolean isEventFormat(String contentType) {
+		return contentType != null && EventFormatProvider.getInstance().resolveFormat(contentType) != null;
 	}
 
 	private byte[] getBinaryData(Message<?> message) {

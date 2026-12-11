@@ -21,7 +21,7 @@
 
     <groupId>io.cloudevents</groupId>
     <artifactId>cloudevents-parent</artifactId>
-    <version>5.1.0-SNAPSHOT</version>
+    <version>5.2.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>CloudEvents</name>
@@ -70,6 +70,7 @@
         <module>core</module>
         <module>formats/avro-compact</module>
         <module>formats/json-jackson</module>
+        <module>formats/json-jackson3</module>
         <module>formats/protobuf</module>
         <module>formats/xml</module>
         <module>amqp</module>
@@ -90,8 +91,8 @@
 
         <!-- Dependencies -->
         <assertj-core.version>3.27.7</assertj-core.version>
-        <jakartaee.version>10.0.0</jakartaee.version>
-        <junit-jupiter.version>5.14.4</junit-jupiter.version>
+        <jakartaee.version>11.0.0</jakartaee.version>
+        <junit-jupiter.version>6.1.3</junit-jupiter.version>
         <jsr305.version>3.0.2</jsr305.version>
     </properties>
 
@@ -102,12 +103,12 @@
         </site>
 
         <snapshotRepository>
-            <id>central</id>
+            <id>central-portal</id>
             <url>https://central.sonatype.com/repository/maven-snapshots/</url>
         </snapshotRepository>
 
         <repository>
-            <id>central</id>
+            <id>central-portal</id>
             <url>https://central.sonatype.com</url>
         </repository>
     </distributionManagement>
@@ -130,17 +131,17 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.5.5</version>
+                    <version>3.6.1</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-failsafe-plugin</artifactId>
-                    <version>3.5.5</version>
+                    <version>3.6.1</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-jar-plugin</artifactId>
-                    <version>3.5.0</version>
+                    <version>3.5.1</version>
                     <configuration>
                         <archive>
                             <manifestEntries>
@@ -178,7 +179,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-dependency-plugin</artifactId>
-                    <version>3.10.0</version>
+                    <version>3.11.0</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -200,7 +201,7 @@
                         <link>https://jakarta.ee/specifications/platform/10/apidocs/</link>
                         <link>https://kafka.apache.org/43/javadoc/</link>
                         <link>https://www.javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/latest/</link>
-                        <link>https://projectreactor.io/docs/core/release/api/</link>
+                        <link>https://javadoc.io/doc/io.projectreactor/reactor-core/3.8.6/</link>
                         <link>https://www.reactive-streams.org/reactive-streams-1.0.4-javadoc/</link>
                     </links>
                     <source>${java.version}</source>
@@ -262,10 +263,10 @@
                     <plugin>
                         <groupId>org.sonatype.central</groupId>
                         <artifactId>central-publishing-maven-plugin</artifactId>
-                        <version>0.10.0</version>
+                        <version>0.12.0</version>
                         <extensions>true</extensions>
                         <configuration>
-                            <publishingServerId>central</publishingServerId>
+                            <publishingServerId>central-portal</publishingServerId>
                             <autoPublish>true</autoPublish>
                         </configuration>
                     </plugin>

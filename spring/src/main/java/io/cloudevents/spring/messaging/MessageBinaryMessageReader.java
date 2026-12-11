@@ -24,6 +24,8 @@ import io.cloudevents.core.impl.StringUtils;
 import io.cloudevents.core.message.impl.BaseGenericBinaryMessageReaderImpl;
 
 import static io.cloudevents.spring.messaging.CloudEventsHeaders.CE_PREFIX;
+import static io.cloudevents.spring.messaging.CloudEventsHeaders.KAFKA_CE_PREFIX;
+import static io.cloudevents.spring.messaging.CloudEventsHeaders.KAFKA_CONTENT_TYPE;
 import static org.springframework.messaging.MessageHeaders.CONTENT_TYPE;
 
 /**
@@ -36,38 +38,44 @@ class MessageBinaryMessageReader extends BaseGenericBinaryMessageReaderImpl<Stri
 
 	private final Map<String, Object> headers;
 
-	public MessageBinaryMessageReader(SpecVersion version, Map<String, Object> headers, byte[] payload) {
+	private final String prefix;
+
+	private final String contentTypeHeader;
+
+	public MessageBinaryMessageReader(SpecVersion version, Map<String, Object> headers, byte[] payload, boolean kafka) {
 		super(version, payload == null ? null : BytesCloudEventData.wrap(payload));
 		this.headers = headers;
+		this.prefix = kafka ? KAFKA_CE_PREFIX : CE_PREFIX;
+		this.contentTypeHeader = kafka && headers.get(KAFKA_CONTENT_TYPE) != null ? KAFKA_CONTENT_TYPE : CONTENT_TYPE;
 	}
 
 	public MessageBinaryMessageReader(SpecVersion version, Map<String, Object> headers) {
-		this(version, headers, null);
+		this(version, headers, null, false);
 	}
 
 	@Override
 	protected boolean isContentTypeHeader(String key) {
-		return CONTENT_TYPE.equalsIgnoreCase(key);
+		return contentTypeHeader.equalsIgnoreCase(key);
 	}
 
 	@Override
 	protected boolean isCloudEventsHeader(String key) {
-		return key != null && key.length() > CE_PREFIX.length() && StringUtils.startsWithIgnoreCase(key, CE_PREFIX);
+		return key != null && key.length() > prefix.length() && StringUtils.startsWithIgnoreCase(key, prefix);
 	}
 
 	@Override
 	protected String toCloudEventsKey(String key) {
-		return key.substring(CE_PREFIX.length()).toLowerCase();
+		return key.substring(prefix.length()).toLowerCase();
 	}
 
 	@Override
 	protected void forEachHeader(BiConsumer<String, Object> fn) {
-		headers.forEach((k, v) -> fn.accept(k, v));
+		headers.forEach(fn);
 	}
 
 	@Override
 	protected String toCloudEventsValue(Object value) {
-		return value.toString();
+		return CloudEventsHeaders.stringValue(value);
 	}
 
 }

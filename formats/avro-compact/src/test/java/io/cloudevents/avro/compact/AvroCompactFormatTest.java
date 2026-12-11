@@ -31,6 +31,7 @@ import java.util.Collections;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class AvroCompactFormatTest {
 
@@ -71,5 +72,18 @@ class AvroCompactFormatTest {
         byte[] reserialized = format.serialize(deserialized);
 
         assertArrayEquals(serialized, reserialized);
+    }
+
+    @Test
+    void eventWithoutData() {
+        CloudEvent event = CloudEventBuilder.v1()
+                .withId("id")
+                .withSource(URI.create("/source"))
+                .withType("type")
+                .build();
+
+        CloudEvent deserialized = format.deserialize(format.serialize(event));
+
+        assertNull(deserialized.getData());
     }
 }

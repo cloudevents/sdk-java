@@ -44,8 +44,8 @@ public class CloudEventContextUtils {
      * @throws CloudEventRWException if something goes wrong while converting the headers to {@link CloudEventContext}
      */
     public static CloudEventContext fromMap(Map<String, Object> headers) throws CloudEventRWException {
-        Object value = headers.get(CloudEventsHeaders.SPEC_VERSION);
-        SpecVersion version = value == null ? SpecVersion.V1 : SpecVersion.parse(value.toString());
+        String value = CloudEventsHeaders.firstValue(headers, CloudEventsHeaders.SPEC_VERSION);
+        SpecVersion version = value == null ? SpecVersion.V1 : SpecVersion.parse(value);
         return CloudEventUtils.toEvent(new MessageBinaryMessageReader(version, headers));
     }
 
