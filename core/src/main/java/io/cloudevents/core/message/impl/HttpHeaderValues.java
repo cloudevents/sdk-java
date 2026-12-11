@@ -30,8 +30,16 @@ import java.nio.charset.StandardCharsets;
 /**
  * Encodes and decodes the values of CloudEvents HTTP headers in binary mode, as described in section 3.1.3.2
  * "HTTP Header Values" of the HTTP protocol binding.
+ * <p>
+ * Setting the system property {@code io.cloudevents.http.percentEncoding} to {@code false} turns this off, so the
+ * values are written and read as they are, like the earlier versions of the SDK did. The property is read once.
  */
 public final class HttpHeaderValues {
+
+    static final String PERCENT_ENCODING_PROPERTY = "io.cloudevents.http.percentEncoding";
+
+    // Not final so that the tests can change it
+    static volatile boolean percentEncoding = percentEncodingProperty();
 
     private static final char[] UPPER_HEX = "0123456789ABCDEF".toCharArray();
 
@@ -49,7 +57,7 @@ public final class HttpHeaderValues {
      * @throws CloudEventRWException if the value can't be encoded as UTF-8
      */
     public static String encode(String name, String value) throws CloudEventRWException {
-        if (value == null || CloudEventV1.DATACONTENTTYPE.equals(name) || !needsEncoding(value)) {
+        if (value == null || !percentEncoding || CloudEventV1.DATACONTENTTYPE.equals(name) || !needsEncoding(value)) {
             return value;
         }
         byte[] bytes;
@@ -94,8 +102,8 @@ public final class HttpHeaderValues {
      * @throws CloudEventRWException if the decoded bytes are not valid UTF-8
      */
     public static String decode(String name, String value) throws CloudEventRWException {
-        if (value == null) {
-            return null;
+        if (value == null || !percentEncoding) {
+            return value;
         }
         int start = 0;
         int end = value.length();
@@ -151,6 +159,11 @@ public final class HttpHeaderValues {
         } catch (CharacterCodingException e) {
             throw CloudEventRWException.newInvalidAttributeValue(name, value, e);
         }
+    }
+
+    static boolean percentEncodingProperty() {
+        String value = System.getProperty(PERCENT_ENCODING_PROPERTY);
+        return value == null || !"false".equalsIgnoreCase(value.trim());
     }
 
     private static boolean needsEncoding(String value) {

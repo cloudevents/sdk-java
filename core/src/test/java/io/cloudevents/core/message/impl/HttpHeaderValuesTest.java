@@ -119,4 +119,34 @@ class HttpHeaderValuesTest {
         assertThat(HttpHeaderValues.encode("subject", null)).isNull();
         assertThat(HttpHeaderValues.decode("subject", null)).isNull();
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {" 100% \"sure\" \u20AC ", "a%20b", "\"quoted\"", "\t1.0 ", "%C0%A0", "a\uD800b"})
+    void percentEncodingOff(String value) {
+        HttpHeaderValuesTestUtils.withoutPercentEncoding(() -> {
+            assertThat(HttpHeaderValues.encode("subject", value)).isSameAs(value);
+            assertThat(HttpHeaderValues.decode("subject", value)).isSameAs(value);
+        });
+    }
+
+    @Test
+    void percentEncodingProperty() {
+        String previous = System.getProperty("io.cloudevents.http.percentEncoding");
+        try {
+            System.clearProperty("io.cloudevents.http.percentEncoding");
+            assertThat(HttpHeaderValues.percentEncodingProperty()).isTrue();
+            System.setProperty("io.cloudevents.http.percentEncoding", "true");
+            assertThat(HttpHeaderValues.percentEncodingProperty()).isTrue();
+            System.setProperty("io.cloudevents.http.percentEncoding", "FALSE");
+            assertThat(HttpHeaderValues.percentEncodingProperty()).isFalse();
+            System.setProperty("io.cloudevents.http.percentEncoding", "false ");
+            assertThat(HttpHeaderValues.percentEncodingProperty()).isFalse();
+        } finally {
+            if (previous == null) {
+                System.clearProperty("io.cloudevents.http.percentEncoding");
+            } else {
+                System.setProperty("io.cloudevents.http.percentEncoding", previous);
+            }
+        }
+    }
 }
