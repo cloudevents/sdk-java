@@ -64,7 +64,8 @@ public class JsonCloudEventDataTest {
         return Stream.of(
             Arguments.of("application/json"),
             Arguments.of("text/json"),
-            Arguments.of("application/foobar+json")
+            Arguments.of("application/foobar+json"),
+            Arguments.of("application/vnd.hal+json")
         );
     }
 }
