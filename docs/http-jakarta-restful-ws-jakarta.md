@@ -72,6 +72,26 @@ public class EventReceiverResource {
 }
 ```
 
+### Default response encoding
+
+`CloudEventsProvider` writes responses in binary mode by default. To use structured
+mode for unannotated methods, set the Jakarta REST application property
+`CloudEventsProvider.DEFAULT_STRUCTURED_FORMAT` to a registered event format's
+content type. For example, a Jersey application with the CloudEvents JSON
+format on its classpath can configure the provider as follows:
+
+```java
+new ResourceConfig(EventReceiverResource.class)
+    .register(CloudEventsProvider.class)
+    .property(CloudEventsProvider.DEFAULT_STRUCTURED_FORMAT, "application/cloudevents+json");
+```
+
+Use `@BinaryEncoding` on a resource method to return a binary response, or
+`@StructuredEncoding("application/cloudevents+csv")` to select a different
+registered format. If the runtime supplies no method annotations, the writer
+uses the application default. Client request encoding still follows the
+entity's media type.
+
 ## Sending CloudEvents
 
 You need to configure the `CloudEventsProvider` to enable

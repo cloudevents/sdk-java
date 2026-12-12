@@ -31,6 +31,8 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.client.ClientRequestContext;
 import jakarta.ws.rs.client.ClientRequestFilter;
+import jakarta.ws.rs.core.Configuration;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.ext.MessageBodyReader;
@@ -42,8 +44,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
-import java.util.Arrays;
-import java.util.Optional;
 
 /**
  * This provider implements {@link CloudEvent} encoding and decoding for Jax-Rs Resources and with {@link jakarta.ws.rs.client.Client}.
@@ -57,6 +57,16 @@ public class CloudEventsProvider implements MessageBodyReader<CloudEvent>, Messa
      * The content type to use when sending {@link CloudEvent} with {@link jakarta.ws.rs.client.Client}
      */
     public static MediaType CLOUDEVENT_TYPE = MediaType.valueOf("application/cloudevents");
+
+    /**
+     * Jakarta REST configuration property for the default structured response content type.
+     * Responses use binary encoding when the property is absent. Method-level
+     * {@link StructuredEncoding} and {@link BinaryEncoding} annotations override this default.
+     */
+    public static final String DEFAULT_STRUCTURED_FORMAT = "io.cloudevents.http.defaultStructuredFormat";
+
+    @Context
+    private Configuration configuration;
 
     @Override
     public boolean isReadable(Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType) {
@@ -92,24 +102,33 @@ public class CloudEventsProvider implements MessageBodyReader<CloudEvent>, Messa
 
     @Override
     public void writeTo(CloudEvent event, Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType, MultivaluedMap<String, Object> httpHeaders, OutputStream entityStream) throws IOException, WebApplicationException {
-        Optional<String> structuredEncodingFormat = Arrays
-            .stream(annotations)
-            .filter(a -> a.annotationType().equals(StructuredEncoding.class))
-            .map(a -> ((StructuredEncoding) a).value())
-            .findFirst();
-
-        if (structuredEncodingFormat.isPresent()) {
-            writeStructured(
-                event,
-                structuredEncodingFormat.get(),
-                new RestfulWSMessageWriter(httpHeaders, entityStream)
-            );
+        String format = structuredFormat(annotations);
+        RestfulWSMessageWriter writer = new RestfulWSMessageWriter(httpHeaders, entityStream);
+        if (format == null) {
+            writeBinary(event, writer);
         } else {
-            writeBinary(
-                event,
-                new RestfulWSMessageWriter(httpHeaders, entityStream)
-            );
+            writeStructured(event, format, writer);
         }
+    }
+
+    private String structuredFormat(Annotation[] annotations) {
+        boolean binary = false;
+        if (annotations != null) {
+            for (Annotation annotation : annotations) {
+                if (annotation instanceof StructuredEncoding structured) {
+                    return structured.value();
+                }
+                if (annotation instanceof BinaryEncoding) {
+                    binary = true;
+                }
+            }
+        }
+
+        if (binary || configuration == null) {
+            return null;
+        }
+        Object format = configuration.getProperty(DEFAULT_STRUCTURED_FORMAT);
+        return format == null ? null : format.toString();
     }
 
     private <V extends MessageWriter<V, Void> & CloudEventWriter<Void>> void writeBinary(CloudEvent input, V visitor) {
