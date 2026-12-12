@@ -21,6 +21,7 @@ import io.cloudevents.SpecVersion;
 import io.cloudevents.core.CloudEventUtils;
 import io.cloudevents.core.format.EventFormat;
 import io.cloudevents.core.message.MessageWriter;
+import io.cloudevents.core.message.impl.HttpHeaderValues;
 import io.cloudevents.rw.CloudEventContextWriter;
 import io.cloudevents.rw.CloudEventRWException;
 import io.cloudevents.rw.CloudEventWriter;
@@ -89,7 +90,7 @@ public class CloudEventHttpMessageWriter implements HttpMessageWriter<CloudEvent
             if (headerName == null) {
                 headerName = "ce-" + name;
             }
-            this.response.getHeaders().set(headerName, value);
+            this.response.getHeaders().set(headerName, HttpHeaderValues.encode(name, value));
             return this;
         }
 

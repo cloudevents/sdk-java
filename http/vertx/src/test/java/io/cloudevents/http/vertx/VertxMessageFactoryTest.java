@@ -44,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 
 import io.cloudevents.CloudEvent;
 import io.cloudevents.SpecVersion;
+import io.cloudevents.core.builder.CloudEventBuilder;
 import io.cloudevents.core.message.Encoding;
 import io.cloudevents.core.message.MessageReader;
 import io.cloudevents.core.mock.CSVFormat;
@@ -286,6 +287,22 @@ public class VertxMessageFactoryTest {
                     .add("ab", "should-not-break-anything"),
                 null,
                 V03_MIN
+            ),
+            // Percent-encoded header values
+            Arguments.of(
+                MultiMap.caseInsensitiveMultiMap()
+                    .add("ce-specversion", "\"1.0\"")
+                    .add("ce-id", ID)
+                    .add("ce-type", TYPE)
+                    .add("ce-source", SOURCE.toString())
+                    .add("ce-subject", "\"quoted\" a%20b %e2%82%ac"),
+                null,
+                CloudEventBuilder.v1()
+                    .withId(ID)
+                    .withType(TYPE)
+                    .withSource(SOURCE)
+                    .withSubject("quoted a b \u20AC")
+                    .build()
             )
         );
     }

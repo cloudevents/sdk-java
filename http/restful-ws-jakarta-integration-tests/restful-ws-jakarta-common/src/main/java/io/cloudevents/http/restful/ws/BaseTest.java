@@ -100,4 +100,37 @@ public abstract class BaseTest {
         assertThat(res.getStatus())
             .isEqualTo(200);
     }
+
+    @Test
+    void getEventWithQuotedSpecVersion() {
+        Response res = getWebTarget().path("getEventWithQuotedSpecVersion").request().buildGet().invoke();
+
+        CloudEvent outEvent = res.readEntity(CloudEvent.class);
+        assertThat(outEvent)
+            .isEqualTo(Data.V1_MIN);
+    }
+
+    @Test
+    void getEventWithEncodedHeaders() {
+        Response res = getWebTarget().path("getEventWithEncodedHeaders").request().buildGet().invoke();
+
+        assertThat(res.getHeaderString("ce-subject"))
+            .isEqualTo(TestResource.ENCODED_SUBJECT);
+
+        CloudEvent outEvent = res.readEntity(CloudEvent.class);
+        assertThat(outEvent)
+            .isEqualTo(TestResource.EVENT_WITH_ENCODED_HEADERS);
+    }
+
+    @Test
+    void postEventWithEncodedHeaders() {
+        Response res = getWebTarget()
+            .path("postEventWithEncodedHeaders")
+            .request()
+            .buildPost(Entity.entity(TestResource.EVENT_WITH_ENCODED_HEADERS, CloudEventsProvider.CLOUDEVENT_TYPE))
+            .invoke();
+
+        assertThat(res.getStatus())
+            .isEqualTo(200);
+    }
 }

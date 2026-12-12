@@ -21,6 +21,7 @@ import io.cloudevents.SpecVersion;
 import io.cloudevents.core.data.BytesCloudEventData;
 import io.cloudevents.core.impl.StringUtils;
 import io.cloudevents.core.message.impl.BaseGenericBinaryMessageReaderImpl;
+import io.cloudevents.core.message.impl.HttpHeaderValues;
 import io.vertx.core.MultiMap;
 import io.vertx.core.buffer.Buffer;
 import io.vertx.core.http.HttpHeaders;
@@ -56,7 +57,9 @@ public class BinaryVertxMessageReaderImpl extends BaseGenericBinaryMessageReader
 
     @Override
     protected void forEachHeader(BiConsumer<String, String> fn) {
-        this.headers.forEach(e -> fn.accept(e.getKey(), e.getValue()));
+        this.headers.forEach(e -> fn.accept(e.getKey(), isCloudEventsHeader(e.getKey())
+            ? HttpHeaderValues.decode(e.getKey(), e.getValue())
+            : e.getValue()));
     }
 
     @Override
