@@ -24,6 +24,7 @@ import io.cloudevents.core.message.impl.BaseGenericBinaryMessageReaderImpl;
 
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MultivaluedMap;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 
@@ -52,7 +53,7 @@ public final class BinaryRestfulWSMessageReaderImpl extends BaseGenericBinaryMes
 
     @Override
     protected String toCloudEventsKey(String key) {
-        return key.substring(CE_PREFIX.length()).toLowerCase();
+        return key.substring(CE_PREFIX.length()).toLowerCase(Locale.ROOT);
     }
 
     @Override

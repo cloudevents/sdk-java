@@ -35,6 +35,7 @@ import tools.jackson.databind.node.NullNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 /**
  * Jackson {@link tools.jackson.databind.deser.std.StdDeserializer} for {@link CloudEvent}
@@ -163,7 +164,7 @@ class CloudEventDeserializer extends StdDeserializer<CloudEvent> {
                 node.properties().forEach(entry -> {
                     String extensionName = entry.getKey();
                     if (this.forceExtensionNameLowerCaseDeserialization) {
-                        extensionName = extensionName.toLowerCase();
+                        extensionName = extensionName.toLowerCase(Locale.ROOT);
                     }
 
                     if (this.shouldSkipExtensionName(extensionName)) {

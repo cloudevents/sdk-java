@@ -8,13 +8,15 @@ import io.cloudevents.sql.impl.ExpressionInternalVisitor;
 import io.cloudevents.sql.impl.runtime.EvaluationResult;
 import org.antlr.v4.runtime.misc.Interval;
 
+import java.util.Locale;
+
 public class ExistsExpression extends BaseExpression {
 
     private final String key;
 
     public ExistsExpression(Interval expressionInterval, String expressionText, String key) {
         super(expressionInterval, expressionText);
-        this.key = key.toLowerCase();
+        this.key = key.toLowerCase(Locale.ROOT);
     }
 
     @Override

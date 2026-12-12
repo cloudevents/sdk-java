@@ -56,6 +56,7 @@ import io.vertx.ext.web.client.WebClient;
 import io.vertx.junit5.Timeout;
 import io.vertx.junit5.VertxExtension;
 import io.vertx.junit5.VertxTestContext;
+import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
@@ -89,6 +90,26 @@ public class VertxMessageFactoryTest {
             .isEqualTo(Encoding.BINARY);
         assertThat(message.toEvent())
             .isEqualTo(event);
+    }
+
+    @Test
+    public void readBinaryWithCapitalizedHeaderNamesInTurkishLocale() {
+        Locale defaultLocale = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            MultiMap headers = MultiMap.caseInsensitiveMultiMap()
+                .add("Ce-Specversion", SpecVersion.V1.toString())
+                .add("Ce-Id", ID)
+                .add("Ce-Type", TYPE)
+                .add("Ce-Source", SOURCE.toString());
+            MessageReader message = VertxMessageFactory.createReader(headers, null);
+            assertThat(message.getEncoding())
+                .isEqualTo(Encoding.BINARY);
+            assertThat(message.toEvent())
+                .isEqualTo(V1_MIN);
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
     }
 
     @ParameterizedTest

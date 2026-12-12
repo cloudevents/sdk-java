@@ -23,6 +23,7 @@ import io.cloudevents.core.message.impl.BaseGenericBinaryMessageReaderImpl;
 import org.apache.kafka.common.header.Headers;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 
@@ -49,7 +50,7 @@ public class KafkaBinaryMessageReaderImpl extends BaseGenericBinaryMessageReader
 
     @Override
     protected String toCloudEventsKey(String key) {
-        return key.substring(KafkaHeaders.CE_PREFIX.length()).toLowerCase();
+        return key.substring(KafkaHeaders.CE_PREFIX.length()).toLowerCase(Locale.ROOT);
     }
 
     @Override

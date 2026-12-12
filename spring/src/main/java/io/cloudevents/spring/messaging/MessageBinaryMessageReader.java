@@ -15,6 +15,7 @@
  */
 package io.cloudevents.spring.messaging;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
 
@@ -65,7 +66,7 @@ class MessageBinaryMessageReader extends BaseGenericBinaryMessageReaderImpl<Stri
 
 	@Override
 	protected String toCloudEventsKey(String key) {
-		return key.substring(prefix.length()).toLowerCase();
+		return key.substring(prefix.length()).toLowerCase(Locale.ROOT);
 	}
 
 	@Override

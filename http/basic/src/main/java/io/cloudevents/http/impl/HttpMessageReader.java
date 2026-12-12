@@ -22,6 +22,7 @@ import io.cloudevents.core.data.BytesCloudEventData;
 import io.cloudevents.core.impl.StringUtils;
 import io.cloudevents.core.message.impl.BaseGenericBinaryMessageReaderImpl;
 
+import java.util.Locale;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -53,7 +54,7 @@ public class HttpMessageReader extends BaseGenericBinaryMessageReaderImpl<String
 
     @Override
     protected String toCloudEventsKey(String key) {
-        return key.substring(CE_PREFIX.length()).toLowerCase();
+        return key.substring(CE_PREFIX.length()).toLowerCase(Locale.ROOT);
     }
 
     @Override
