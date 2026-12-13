@@ -1,0 +1,70 @@
+/*
+ * Copyright 2019-2019 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.cloudevents.spring.mvc;
+
+import io.cloudevents.CloudEvent;
+import io.cloudevents.core.test.Data;
+import io.cloudevents.jackson.JsonFormat;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.ResolvableType;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageNotWritableException;
+import org.springframework.mock.http.MockHttpOutputMessage;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class CloudEventBatchHttpMessageConverterTest {
+
+    private final CloudEventBatchHttpMessageConverter converter = new CloudEventBatchHttpMessageConverter(new JsonFormat());
+    private final MediaType batch = MediaType.parseMediaType(JsonFormat.BATCH_CONTENT_TYPE);
+    private final ResolvableType events = ResolvableType.forClassWithGenerics(List.class, CloudEvent.class);
+
+    @Test
+    void handlesOnlyTypedEventListsWithTheBatchMediaType() {
+        assertThat(converter.canRead(events, batch)).isTrue();
+        assertThat(converter.canWrite(events, List.class, batch)).isTrue();
+        assertThat(converter.canRead(events, MediaType.APPLICATION_JSON)).isFalse();
+        assertThat(converter.canWrite(events, List.class, MediaType.APPLICATION_JSON)).isFalse();
+        assertThat(converter.canRead(events, MediaType.parseMediaType(JsonFormat.CONTENT_TYPE))).isFalse();
+        assertThat(converter.canRead(CloudEvent.class, batch)).isFalse();
+        assertThat(converter.canRead(List.class, batch)).isFalse();
+        assertThat(converter.canWrite(List.class, batch)).isFalse();
+        ResolvableType strings = ResolvableType.forClassWithGenerics(List.class, String.class);
+        assertThat(converter.canRead(strings, batch)).isFalse();
+        assertThat(converter.canWrite(strings, List.class, batch)).isFalse();
+    }
+
+    @Test
+    void rejectsMixedVersionsBeforeWritingAnyEvents() {
+        assertInvalidResponse(List.of(Data.V1_MIN, Data.V03_MIN));
+    }
+
+    @Test
+    void rejectsNullEventsBeforeWritingAnyEvents() {
+        assertInvalidResponse(Arrays.asList(Data.V1_MIN, null));
+    }
+
+    private void assertInvalidResponse(List<CloudEvent> invalid) {
+        MockHttpOutputMessage output = new MockHttpOutputMessage();
+        assertThatThrownBy(() -> converter.write(invalid, events, batch, output, null))
+            .isInstanceOf(HttpMessageNotWritableException.class);
+        assertThat(output.getBodyAsBytes()).isEmpty();
+    }
+}

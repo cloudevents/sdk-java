@@ -79,6 +79,33 @@ public ResponseEntity<Foo> echo(@RequestBody Foo foo, @RequestHeader HttpHeaders
 }
 ```
 
+#### Receiving and returning batches
+
+For Spring MVC, register a batch converter alongside the single-event converter
+before general-purpose JSON converters. Supply the `JsonFormat` from either
+`cloudevents-json-jackson` or `cloudevents-json-jackson3`.
+
+```java
+@Override
+public void configureMessageConverters(HttpMessageConverters.ServerBuilder builder) {
+    builder.addCustomConverter(new CloudEventHttpMessageConverter());
+    builder.addCustomConverter(new CloudEventBatchHttpMessageConverter(new JsonFormat()));
+}
+```
+
+Use the batch media type and declare the element type on the list.
+
+```java
+@PostMapping(path = "/batch", consumes = "application/cloudevents-batch+json",
+    produces = "application/cloudevents-batch+json")
+public List<CloudEvent> echoBatch(@RequestBody List<CloudEvent> events) {
+    return events;
+}
+```
+
+An empty array is valid. All events in an HTTP batch must use the same
+`specversion`. A malformed batch or a mix of versions results in HTTP 400.
+
 ### Spring Webflux
 
 If you are using Spring Webflux instead of Spring MVC you can use the same patterns, but the configuration is different.
