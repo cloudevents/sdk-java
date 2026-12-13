@@ -47,6 +47,27 @@ byte[]serialized = EventFormatProvider
 The `EventFormatProvider` will resolve automatically the `JsonFormat` using the
 `ServiceLoader` APIs.
 
+## JSON batches
+
+Use `application/cloudevents-batch+json` for a JSON array of events, including
+an empty array. Resolve the batch format separately from a single event.
+
+```java
+import io.cloudevents.core.format.BatchEventFormat;
+import io.cloudevents.core.provider.EventFormatProvider;
+import io.cloudevents.jackson3.JsonFormat;
+import java.util.List;
+
+BatchEventFormat format = EventFormatProvider.getInstance()
+    .resolveBatchFormat(JsonFormat.BATCH_CONTENT_TYPE);
+byte[] batch = format.serializeBatch(List.of(event));
+List<CloudEvent> events = format.deserializeBatch(batch);
+```
+
+Events retain their order. If any element is invalid, deserialization fails
+for the whole batch. A configured `JsonFormat` also exposes these methods
+and applies its options to each event.
+
 ## Mapping `CloudEventData` to POJOs using Jackson `ObjectMapper`
 
 Using the Jackson `ObjectMapper`, you can easily extract a POJO starting from

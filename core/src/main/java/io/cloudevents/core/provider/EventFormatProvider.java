@@ -26,6 +26,7 @@ import java.util.stream.StreamSupport;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
+import io.cloudevents.core.format.BatchEventFormat;
 import io.cloudevents.core.format.ContentType;
 import io.cloudevents.core.format.EventFormat;
 import io.cloudevents.lang.Nullable;
@@ -55,6 +56,7 @@ public final class EventFormatProvider {
 	}
 
 	private final HashMap<String, EventFormat> formats;
+	private final HashMap<String, BatchEventFormat> batchFormats = new HashMap<>();
 
 	private EventFormatProvider() {
 		this.formats = new HashMap<>();
@@ -71,6 +73,9 @@ public final class EventFormatProvider {
 	public void registerFormat(EventFormat format) {
 		for (String k : format.deserializableContentTypes()) {
 			this.formats.put(normalizeContentType(k), format);
+		}
+		if (format instanceof BatchEventFormat batch) {
+			this.batchFormats.put(normalizeContentType(batch.batchContentType()), batch);
 		}
 	}
 
@@ -101,11 +106,23 @@ public final class EventFormatProvider {
 	 */
 	@Nullable
 	public EventFormat resolveFormat(String contentType) {
+		return this.formats.get(mediaType(contentType));
+	}
+
+	/**
+	 * Resolve only formats that support batches, ignoring media type parameters.
+	 *
+	 * @param contentType the batch content type
+	 * @return the batch format, or null if none is registered
+	 */
+	@Nullable
+	public BatchEventFormat resolveBatchFormat(String contentType) {
+		return this.batchFormats.get(mediaType(contentType));
+	}
+
+	private static String mediaType(String contentType) {
 		int i = contentType.indexOf(';');
-		if (i != -1) {
-			contentType = contentType.substring(0, i);
-		}
-		return this.formats.get(contentType.toLowerCase(Locale.ROOT));
+		return (i == -1 ? contentType : contentType.substring(0, i)).toLowerCase(Locale.ROOT);
 	}
 
 	/**
