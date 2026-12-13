@@ -174,6 +174,36 @@ public RecordMessageConverter recordMessageConverter() {
 
 Use the `ByteArrayDeserializer` for the values, since the default `StringDeserializer` changes binary data.
 
+### Spring AMQP
+
+The Spring AMQP converter is available in the development version of
+`cloudevents-spring`. Add `org.springframework.amqp:spring-amqp` to use it.
+For a RabbitMQ application with Spring Boot's AMQP starter, register it
+as a message converter:
+
+```java
+import io.cloudevents.spring.amqp.CloudEventMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
+import org.springframework.context.annotation.Bean;
+
+@Bean
+MessageConverter cloudEventConverter() {
+    return new CloudEventMessageConverter();
+}
+```
+
+Use this converter for messages carrying CloudEvents. It writes binary
+messages with `cloudEvents_` headers and uses the AMQP content type property
+for the payload media type. The converter copies message properties such as
+the correlation ID and replaces existing event headers. A zero-length
+message body is read as an empty byte array.
+
+On input, both `cloudEvents_` and `cloudEvents:` prefixes are accepted.
+Conflicting values for the same attribute are rejected. For structured
+input, include a matching event format module such as
+`cloudevents-json-jackson` and set the message content type to
+`application/cloudevents+json`.
+
 ### Generic Encoder and Decoder
 
 Some applications present Cloud Events as binary data, but do not have "headers" like in HTTP or messages.
