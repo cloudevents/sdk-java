@@ -12,7 +12,6 @@
     <name>Cloudevents - JAX-RS Quarkus example</name>
     <properties>
         <module-name>cloudevents.example.restful.ws.quarkus</module-name>
-        <quarkus.version>3.36.1</quarkus.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -84,6 +83,25 @@
         </plugins>
     </build>
     <profiles>
+        <profile>
+            <id>quarkus3</id>
+            <activation>
+                <jdk>[17,21)</jdk>
+            </activation>
+            <properties>
+                <quarkus.version>3.36.1</quarkus.version>
+            </properties>
+            <dependencyManagement>
+                <dependencies>
+                    <!-- Quarkus 3 pins older annotations than Jackson 3.3 needs for POJO serialization. -->
+                    <dependency>
+                        <groupId>com.fasterxml.jackson.core</groupId>
+                        <artifactId>jackson-annotations</artifactId>
+                        <version>2.23</version>
+                    </dependency>
+                </dependencies>
+            </dependencyManagement>
+        </profile>
         <profile>
             <id>quarkus4</id>
             <activation>
