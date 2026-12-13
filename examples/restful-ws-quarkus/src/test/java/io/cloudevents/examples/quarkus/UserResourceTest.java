@@ -16,4 +16,30 @@ public class UserResourceTest {
              .statusCode(200);
     }
 
+    @Test
+    public void testBinaryEvent() {
+        given()
+          .header("ce-specversion", "1.0")
+          .header("ce-id", "binary-1")
+          .header("ce-source", "/test")
+          .header("ce-type", "io.cloudevents.examples.quarkus.user")
+          .contentType("application/json")
+          .body("{\"username\":\"binary\",\"firstName\":\"a\",\"lastName\":\"b\",\"age\":1}")
+          .when().post("/users")
+          .then()
+             .statusCode(201);
+    }
+
+    @Test
+    public void testStructuredEvent() {
+        given()
+          .contentType("application/cloudevents+json; charset=UTF-8")
+          .body("{\"specversion\":\"1.0\",\"id\":\"structured-1\",\"source\":\"/test\","
+              + "\"type\":\"io.cloudevents.examples.quarkus.user\",\"datacontenttype\":\"application/json\","
+              + "\"data\":{\"username\":\"structured\",\"firstName\":\"a\",\"lastName\":\"b\",\"age\":1}}")
+          .when().post("/users")
+          .then()
+             .statusCode(201);
+    }
+
 }

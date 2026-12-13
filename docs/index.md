@@ -29,9 +29,9 @@ Using the Java SDK you can:
 |                                                                  | [v0.3](https://github.com/cloudevents/spec/tree/v0.3) | [v1.0](https://github.com/cloudevents/spec/tree/v1.0) |
 |:----------------------------------------------------------------:|:-----------------------------------------------------:|:-----------------------------------------------------:|
 |                         CloudEvents Core                         |                  :heavy_check_mark:                   |                  :heavy_check_mark:                   |
-|                      AMQP Protocol Binding                       |                          :x:                          |                          :x:                          |
+|                      AMQP Protocol Binding                       |                   :heavy_check_mark:                  |                   :heavy_check_mark:                  |
 |                    - [Proton](amqp-proton.md)                    |                  :heavy_check_mark:                   |                  :heavy_check_mark:                   |
-|                        AVRO Event Format                         |                          :x:                          |                          :x:                          |
+|               [Avro Compact Event Format](avro.md)               |                          :x:                          |                   :heavy_check_mark:                  |
 |                      HTTP Protocol Binding                       |                  :heavy_check_mark:                   |                  :heavy_check_mark:                   |
 |                    - [Vert.x](http-vertx.md)                     |                  :heavy_check_mark:                   |                  :heavy_check_mark:                   |
 | - [Jakarta EE 9+ Restful WS](http-jakarta-restful-ws-jakarta.md) |                  :heavy_check_mark:                   |                  :heavy_check_mark:                   |

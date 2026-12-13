@@ -38,6 +38,7 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -114,6 +115,21 @@ class JsonFormatTest {
             .isEqualTo(output);
     }
 
+    @Test
+    void deserializeWithUpperCaseExtensionNameInTurkishLocale() {
+        Locale defaultLocale = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            byte[] input = "{\"specversion\":\"1.0\",\"id\":\"1\",\"type\":\"t\",\"source\":\"/s\",\"traceId\":\"abc\"}"
+                .getBytes(StandardCharsets.UTF_8);
+            CloudEvent deserialized = getFormat().withForceExtensionNameLowerCaseDeserialization().deserialize(input);
+            assertThat(deserialized.getExtension("traceid"))
+                .isEqualTo("abc");
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
+    }
+
     @ParameterizedTest
     @MethodSource("deserializeTestArgumentsInvalidExtensionName")
     void deserializeWithInvalidExtensionName(String inputFile, CloudEvent output) {
@@ -175,6 +191,9 @@ class JsonFormatTest {
             Arguments.of("application/json;charset=utf-8"),
             Arguments.of("application/json;\tcharset = \"utf-8\""),
             Arguments.of("application/cloudevents+json;charset=UTF-8"),
+            Arguments.of("application/vnd.hal+json"),
+            Arguments.of("application/vnd.example-v2+json; charset=utf-8"),
+            Arguments.of("Application/Problem+JSON"),
             Arguments.of("text/json"),
             Arguments.of("text/json;charset=utf-8"),
             Arguments.of("text/cloudevents+json;charset=UTF-8"),
@@ -199,6 +218,10 @@ class JsonFormatTest {
             Arguments.of("applications/json"),
             Arguments.of("application/jsom"),
             Arguments.of("application/jsonwrong"),
+            Arguments.of("application/+json"),
+            Arguments.of("application/vnd.hal+jsonx"),
+            Arguments.of("application/vnd.hal+xml"),
+            Arguments.of("application/invalid subtype+json"),
             Arguments.of("text/json "),
             Arguments.of("text/json ;"),
             Arguments.of("test/json")

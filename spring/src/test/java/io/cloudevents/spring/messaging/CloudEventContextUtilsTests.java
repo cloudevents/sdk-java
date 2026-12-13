@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.messaging.MessageHeaders;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -59,6 +60,32 @@ public class CloudEventContextUtilsTests {
         assertThat(attributes.getSource()).isEqualTo(URI.create("https://spring.io/"));
         assertThat(attributes.getType()).isEqualTo("org.springframework");
         assertThat(attributes.getExtension("foo")).isEqualTo("bar");
+    }
+
+	@Test
+	public void testByteArrayValues() {
+        Map<String, Object> headers = new HashMap<>();
+        headers.put("ce-specversion", "0.3".getBytes(StandardCharsets.UTF_8));
+        headers.put("ce-id", "A234-1234-1234".getBytes(StandardCharsets.UTF_8));
+        headers.put("ce-source", "https://spring.io/");
+        headers.put("ce-type", "org.springframework");
+        CloudEventContext attributes = CloudEventContextUtils.fromMap(new MessageHeaders(headers));
+        assertThat(attributes.getSpecVersion()).isEqualTo(SpecVersion.V03);
+        assertThat(attributes.getId()).isEqualTo("A234-1234-1234");
+    }
+
+	@Test
+	public void testKafkaHeadersIgnored() {
+        Map<String, Object> headers = new HashMap<>();
+        headers.put("ce-id", "A234-1234-1234");
+        headers.put("ce-source", "https://spring.io/");
+        headers.put("ce-type", "org.springframework");
+        headers.put("ce_specversion", "0.3");
+        headers.put("ce_id", "other");
+        CloudEventContext attributes = CloudEventContextUtils.fromMap(new MessageHeaders(headers));
+        assertThat(attributes.getSpecVersion()).isEqualTo(SpecVersion.V1);
+        assertThat(attributes.getId()).isEqualTo("A234-1234-1234");
+        assertThat(attributes.getExtensionNames()).isEmpty();
     }
 
 	@Test

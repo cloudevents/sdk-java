@@ -6,6 +6,7 @@ target/
 #Maven release files
 *.releaseBackup
 release.properties
+bom/.flattened-pom.xml
 
 .idea/
 *.class
