@@ -6,6 +6,7 @@ import io.cloudevents.core.data.PojoCloudEventData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.messaging.rsocket.RSocketRequester;
@@ -17,7 +18,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "spring.rsocket.server.port=0")
 public class DemoApplicationTests {
 
 	@Autowired
@@ -29,9 +30,8 @@ public class DemoApplicationTests {
 	private RSocketRequester rsocketRequester;
 
 	@BeforeEach
-	public void init() {
+	public void init(@Value("${local.rsocket.server.port}") int port) {
 		String host = "localhost";
-		int port = 7000;
 		rsocketRequester = builder
 				.dataMimeType(MimeType.valueOf("application/cloudevents+json"))
 				.tcp(host, port);
