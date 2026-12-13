@@ -45,9 +45,10 @@ public final class JsonFormat implements EventFormat {
      */
     public static final String CONTENT_TYPE = "application/cloudevents+json";
     /**
-     * JSON Data Content Type Discriminator
+     * Subtype names before the +json suffix use the characters from RFC 6838, section 4.2.
      */
-    private static final Pattern JSON_CONTENT_TYPE_PATTERN = Pattern.compile("^(application|text)\\/([a-zA-Z]+\\+)?json(;.*)*$");
+    private static final Pattern JSON_CONTENT_TYPE_PATTERN = Pattern.compile(
+        "(?:application|text)/(?:[a-z0-9][a-z0-9!#$&^_.+-]*\\+)?json(?:;.*)?", Pattern.CASE_INSENSITIVE);
     private final ObjectMapper mapper;
     private final JsonFormatOptions options;
 
