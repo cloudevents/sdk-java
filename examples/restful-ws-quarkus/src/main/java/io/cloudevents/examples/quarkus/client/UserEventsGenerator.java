@@ -7,7 +7,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.MediaType;
 
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.slf4j.Logger;
@@ -24,9 +24,6 @@ import io.quarkus.scheduler.Scheduled;
 public class UserEventsGenerator {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserEventsGenerator.class);
-
-    @Inject
-    ObjectMapper mapper;
 
     @Inject
     @RestClient
@@ -62,6 +59,6 @@ public class UserEventsGenerator {
             .setUsername("user" + id)
             .setFirstName("firstName" + id)
             .setLastName("lastName" + id);
-        return PojoCloudEventData.wrap(user, mapper::writeValueAsBytes);
+        return PojoCloudEventData.wrap(user, JsonMapper.shared()::writeValueAsBytes);
     }
 }

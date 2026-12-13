@@ -4,6 +4,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
 public class UserResourceTest {
@@ -28,6 +29,8 @@ public class UserResourceTest {
           .when().post("/users")
           .then()
              .statusCode(201);
+
+        assertStoredUser("binary");
     }
 
     @Test
@@ -40,6 +43,16 @@ public class UserResourceTest {
           .when().post("/users")
           .then()
              .statusCode(201);
+
+        assertStoredUser("structured");
     }
 
+    private void assertStoredUser(String username) {
+        given()
+          .when().get("/users/{username}", username)
+          .then()
+             .statusCode(200)
+             .body("username", equalTo(username))
+             .body("age", equalTo(1));
+    }
 }

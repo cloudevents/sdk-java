@@ -1,6 +1,6 @@
 package io.cloudevents.examples.quarkus.resources;
 
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cloudevents.CloudEvent;
 import io.cloudevents.examples.quarkus.model.User;
 import io.cloudevents.jackson3.JsonFormat;
@@ -8,7 +8,6 @@ import io.cloudevents.jackson3.PojoCloudEventDataMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
@@ -23,9 +22,6 @@ import java.util.Map;
 public class UserResource {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserResource.class);
-
-    @Inject
-    ObjectMapper mapper;
 
     @Context
     UriInfo uriInfo;
@@ -52,7 +48,7 @@ public class UserResource {
             throw new BadRequestException("Invalid data received. Null or empty event");
         }
         User user = PojoCloudEventDataMapper
-            .from(mapper, User.class)
+            .from(JsonMapper.shared(), User.class)
             .map(event.getData())
             .getValue();
         if (users.containsKey(user.getUsername())) {
