@@ -12,10 +12,17 @@
     <name>Cloudevents - JAX-RS Quarkus example</name>
     <properties>
         <module-name>cloudevents.example.restful.ws.quarkus</module-name>
-        <quarkus.version>3.36.1</quarkus.version>
+        <quarkus.version>4.0.1</quarkus.version>
     </properties>
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <!-- Override the parent Jakarta EE 11 BOM for this example only.
+                     CDI 5 relocates this coordinate and provides BeanAttributes.isReserve(). -->
+                <groupId>jakarta.enterprise</groupId>
+                <artifactId>jakarta.enterprise.cdi-api</artifactId>
+                <version>5.0.0</version>
+            </dependency>
             <dependency>
                 <groupId>io.quarkus</groupId>
                 <artifactId>quarkus-universe-bom</artifactId>
@@ -50,7 +57,7 @@
         </dependency>
         <dependency>
             <groupId>io.cloudevents</groupId>
-            <artifactId>cloudevents-json-jackson</artifactId>
+            <artifactId>cloudevents-json-jackson3</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

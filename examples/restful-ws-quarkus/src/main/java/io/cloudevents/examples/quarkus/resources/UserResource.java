@@ -1,10 +1,10 @@
 package io.cloudevents.examples.quarkus.resources;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.cloudevents.CloudEvent;
 import io.cloudevents.examples.quarkus.model.User;
-import io.cloudevents.jackson.JsonFormat;
-import io.cloudevents.jackson.PojoCloudEventDataMapper;
+import io.cloudevents.jackson3.JsonFormat;
+import io.cloudevents.jackson3.PojoCloudEventDataMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
