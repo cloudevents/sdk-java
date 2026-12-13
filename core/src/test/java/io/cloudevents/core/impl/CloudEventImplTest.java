@@ -18,13 +18,39 @@
 package io.cloudevents.core.impl;
 
 import io.cloudevents.CloudEvent;
+import io.cloudevents.SpecVersion;
 import io.cloudevents.core.builder.CloudEventBuilder;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import static io.cloudevents.core.test.Data.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class CloudEventImplTest {
+
+    @ParameterizedTest
+    @EnumSource(SpecVersion.class)
+    void reusingBuilderDoesNotChangePreviouslyBuiltEvent(SpecVersion version) {
+        CloudEventBuilder builder = CloudEventBuilder.fromSpecVersion(version)
+            .withId(ID)
+            .withSource(SOURCE)
+            .withType(TYPE)
+            .withExtension("color", "red")
+            .withExtension("size", 1);
+
+        CloudEvent first = builder.build();
+        CloudEvent second = builder.withExtension("color", "blue")
+            .withoutExtension("size")
+            .withExtension("active", true)
+            .build();
+
+        assertThat(first.getExtensionNames()).containsExactlyInAnyOrder("color", "size");
+        assertThat(first.getExtension("color")).isEqualTo("red");
+        assertThat(first.getExtension("size")).isEqualTo(1);
+        assertThat(second.getExtensionNames()).containsExactlyInAnyOrder("color", "active");
+        assertThat(second.getExtension("color")).isEqualTo("blue");
+    }
 
     @Test
     public void testEqualityV03() {

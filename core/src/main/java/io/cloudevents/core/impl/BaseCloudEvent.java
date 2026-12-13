@@ -34,7 +34,7 @@ public abstract class BaseCloudEvent implements CloudEvent, CloudEventReader, Cl
 
     protected BaseCloudEvent(CloudEventData data, Map<String, Object> extensions) {
         this.data = data;
-        this.extensions = extensions != null ? extensions : new HashMap<>();
+        this.extensions = extensions != null ? new HashMap<>(extensions) : new HashMap<>();
     }
 
     @Override
