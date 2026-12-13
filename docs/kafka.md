@@ -119,3 +119,55 @@ public class CloudEventConsumer {
     }
 }
 ```
+
+## Structured JSON records and Kafka Streams
+
+For a structured JSON record, include a JSON event format module such as
+[Jackson 2](json-jackson.md) and preserve the Kafka `content-type` header
+(`application/cloudevents+json`). The deserializer uses this header to select
+the format. For a binary event with no data, the record value can be null and
+the event attributes are in the headers. Consumers that discard null values
+before deserialization will also discard these events.
+
+### Materializing a table without record headers
+
+The Kafka binding uses the serializer and deserializer methods that accept
+headers. Some state stores call the two-argument methods instead. For example,
+Kafka Streams 2.8.0 can throw `UnsupportedOperationException` from
+`ValueAndTimestampSerializer` when a table uses `CloudEventSerializer`.
+
+Keep the Kafka binding for the input topic. For the store, encode the entire
+event as JSON so it can be read back without headers. Preserve nulls for
+deletions. This example uses Jackson 2 and an in-memory store:
+
+```java
+import io.cloudevents.CloudEvent;
+import io.cloudevents.jackson.JsonFormat;
+import io.cloudevents.kafka.CloudEventDeserializer;
+import io.cloudevents.kafka.CloudEventSerializer;
+import org.apache.kafka.common.serialization.*;
+import org.apache.kafka.streams.StreamsBuilder;
+import org.apache.kafka.streams.kstream.*;
+import org.apache.kafka.streams.state.Stores;
+
+StreamsBuilder builder = new StreamsBuilder();
+Serde<CloudEvent> wire = Serdes.serdeFrom(
+    new CloudEventSerializer(), new CloudEventDeserializer());
+
+JsonFormat json = new JsonFormat();
+Serializer<CloudEvent> writer = (topic, event) ->
+    event == null ? null : json.serialize(event);
+Deserializer<CloudEvent> reader = (topic, bytes) ->
+    bytes == null ? null : json.deserialize(bytes);
+Serde<CloudEvent> state = Serdes.serdeFrom(writer, reader);
+
+KTable<String, CloudEvent> table = builder
+    .stream("events", Consumed.with(Serdes.String(), wire))
+    .toTable(Materialized.<String, CloudEvent>as(Stores.inMemoryKeyValueStore("events-store"))
+        .withKeySerde(Serdes.String())
+        .withValueSerde(state));
+```
+
+Use `stream(...).toTable(...)` here so the source and store can use separate
+Serdes. In Kafka Streams 2.8.0, `table(...)` can use the source Serde for the
+store even when a different value Serde is supplied in `Materialized`.
