@@ -35,6 +35,7 @@ import io.cloudevents.rw.*;
 
 import java.nio.charset.StandardCharsets;
 import java.io.IOException;
+import java.util.Locale;
 
 /**
  * Jackson {@link com.fasterxml.jackson.databind.JsonDeserializer} for {@link CloudEvent}
@@ -159,7 +160,7 @@ class CloudEventDeserializer extends StdDeserializer<CloudEvent> {
                 node.fields().forEachRemaining(entry -> {
                     String extensionName = entry.getKey();
                     if (this.forceExtensionNameLowerCaseDeserialization) {
-                        extensionName = extensionName.toLowerCase();
+                        extensionName = extensionName.toLowerCase(Locale.ROOT);
                     }
 
                     if (this.shouldSkipExtensionName(extensionName)) {
@@ -169,6 +170,9 @@ class CloudEventDeserializer extends StdDeserializer<CloudEvent> {
                     JsonNode extensionValue = entry.getValue();
 
                     switch (extensionValue.getNodeType()) {
+                        case NULL:
+                            // Ignore extensions with a JSON null value, like null context attributes
+                            break;
                         case BOOLEAN:
                             writer.withContextAttribute(extensionName, extensionValue.booleanValue());
                             break;

@@ -16,6 +16,9 @@
 
 package io.cloudevents.spring.messaging;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
 public class CloudEventsHeaders {
 
 	public static final String CE_PREFIX = "ce-";
@@ -23,5 +26,32 @@ public class CloudEventsHeaders {
 	public static final String SPEC_VERSION = CE_PREFIX + "specversion";
 
 	public static final String CONTENT_TYPE = CE_PREFIX + "datacontenttype";
+
+	// Header names of the Kafka protocol binding. They are only read, never written.
+	static final String KAFKA_CE_PREFIX = "ce_";
+
+	static final String KAFKA_SPEC_VERSION = KAFKA_CE_PREFIX + "specversion";
+
+	static final String KAFKA_CONTENT_TYPE = "content-type";
+
+	/**
+	 * Get the first of the named headers that is present, or null if there is none.
+	 */
+	static String firstValue(Map<String, Object> headers, String... names) {
+		for (String name : names) {
+			Object value = headers.get(name);
+			if (value != null) {
+				return stringValue(value);
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Spring Kafka passes the headers of other producers on as byte arrays.
+	 */
+	static String stringValue(Object value) {
+		return value instanceof byte[] bytes ? new String(bytes, StandardCharsets.UTF_8) : value.toString();
+	}
 
 }

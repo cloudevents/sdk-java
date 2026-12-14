@@ -37,6 +37,17 @@ public class CloudEventDeserializerTest {
         }\
         """;
 
+    private static final String nullExtensionPayload = """
+        {
+            "specversion" : "1.0",
+            "type" : "com.example.someevent",
+            "source" : "/mycontext",
+            "id" : "D234-1234-1234",
+            "comexampleextension1" : "value",
+            "nullvalue" : null
+        }\
+        """;
+
     @Test
     void impliedDataContentTypeNonBinaryData() throws IOException {
         ObjectMapper mapper = getObjectMapper(false);
@@ -56,6 +67,15 @@ public class CloudEventDeserializerTest {
         StringReader reader = new StringReader(binaryPayload);
         CloudEvent ce = mapper.readValue(reader, CloudEvent.class);
         assertThat(ce.getDataContentType()).isNull();
+    }
+
+    @Test
+    void nullExtensionValueIsIgnored() throws IOException {
+        final ObjectMapper mapper = getObjectMapper(false);
+        CloudEvent ce = mapper.readValue(new StringReader(nullExtensionPayload), CloudEvent.class);
+        assertThat(ce.getExtensionNames()).containsExactly("comexampleextension1");
+        assertThat(ce.getExtension("nullvalue")).isNull();
+        assertThat(ce.getExtension("comexampleextension1")).isEqualTo("value");
     }
 
     private static ObjectMapper getObjectMapper(boolean disableDataContentTypeDefaulting) {
