@@ -38,7 +38,7 @@ CloudEvent event = CloudEventBuilder.v1()
     .withSource(URI.create("http://localhost"))
     .build();
 
-byte[]serialized = EventFormatProvider
+byte[] serialized = EventFormatProvider
     .getInstance()
     .resolveFormat(ContentType.JSON)
     .serialize(event);
@@ -46,6 +46,20 @@ byte[]serialized = EventFormatProvider
 
 The `EventFormatProvider` will resolve automatically the `JsonFormat` using the
 `ServiceLoader` APIs.
+
+If you use your own Jackson mapper to write the entire event, register
+the CloudEvents module when building the mapper. A plain bean serializer
+can produce `"specVersion":"V1"` where the JSON event format requires
+`"specversion":"1.0"` for a v1 event.
+
+```java
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import io.cloudevents.jackson.JsonFormat;
+
+JsonMapper objectMapper = JsonMapper.builder()
+    .addModule(JsonFormat.getCloudEventJacksonModule())
+    .build();
+```
 
 ## Mapping `CloudEventData` to POJOs using Jackson `ObjectMapper`
 
@@ -62,6 +76,45 @@ PojoCloudEventData<User> cloudEventData = mapData(
     inputEvent,
     PojoCloudEventDataMapper.from(objectMapper, User.class)
 );
-// check if cloudEventData is null
-User user = cloudEventData.getValue();
+if (cloudEventData != null) {
+    User user = cloudEventData.getValue();
+}
+```
+
+### Selecting a payload class from the event type
+
+The mapper sees only `data`. If the discriminator is the CloudEvent's
+`type` attribute, select a known payload class before calling `mapData`.
+The payload itself needs no type field.
+
+```java
+sealed interface Payload permits Created, Deleted {}
+record Created(String name) implements Payload {}
+record Deleted(int id) implements Payload {}
+
+static Payload readPayload(CloudEvent event, JsonMapper mapper) {
+    Class<? extends Payload> target = switch (event.getType()) {
+        case "example.created" -> Created.class;
+        case "example.deleted" -> Deleted.class;
+        default -> throw new IllegalArgumentException("Unknown event type " + event.getType());
+    };
+    var data = mapData(event, PojoCloudEventDataMapper.from(mapper, target));
+    return data == null ? null : data.getValue();
+}
+```
+
+### Reading typed extensions
+
+JSON represents timestamp and binary extensions as strings. An arbitrary
+string could also look like a timestamp or Base64. Decode only the names
+whose types are defined by your extension contract. For example, for an
+event with required `expires` and `digest` extensions:
+
+```java
+import io.cloudevents.types.Time;
+import java.time.OffsetDateTime;
+import java.util.Base64;
+
+OffsetDateTime expires = Time.parseTime((String) event.getExtension("expires"));
+byte[] digest = Base64.getDecoder().decode((String) event.getExtension("digest"));
 ```

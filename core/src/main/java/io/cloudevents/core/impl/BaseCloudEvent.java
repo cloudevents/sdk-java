@@ -23,6 +23,7 @@ import io.cloudevents.rw.*;
 
 import java.net.URI;
 import java.time.OffsetDateTime;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -49,7 +50,7 @@ public abstract class BaseCloudEvent implements CloudEvent, CloudEventReader, Cl
 
     @Override
     public Set<String> getExtensionNames() {
-        return this.extensions.keySet();
+        return Collections.unmodifiableSet(this.extensions.keySet());
     }
 
     @Override
