@@ -40,7 +40,7 @@ public interface CloudEventExtensions {
     Object getExtension(String extensionName);
 
     /**
-     * @return The non-null extension attributes names in this instance
+     * @return an unmodifiable view of the extension attribute names in this instance
      */
     Set<String> getExtensionNames();
 
