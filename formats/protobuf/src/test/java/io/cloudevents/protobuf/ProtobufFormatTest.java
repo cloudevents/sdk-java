@@ -19,8 +19,10 @@ package io.cloudevents.protobuf;
 import com.google.protobuf.Message;
 import com.google.protobuf.util.JsonFormat;
 import io.cloudevents.core.builder.CloudEventBuilder;
+import io.cloudevents.core.data.BytesCloudEventData;
 import io.cloudevents.core.format.EventFormat;
 import io.cloudevents.core.provider.EventFormatProvider;
+import io.cloudevents.rw.CloudEventDataMapper;
 import io.cloudevents.v1.proto.CloudEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,6 +35,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.net.URI;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.UUID;
@@ -84,6 +87,21 @@ class ProtobufFormatTest {
         assertThat(file).isNotNull();
         File dataFile = new File(file.getFile());
         return new FileReader(dataFile);
+    }
+
+    @Test
+    public void deserializeAppliesDataMapper() {
+        // Serialize an event that carries data.
+        byte[] raw = format.serialize(V1_WITH_TEXT_DATA);
+
+        CloudEventDataMapper<BytesCloudEventData> mapper =
+            ignored -> BytesCloudEventData.wrap("mapped".getBytes(StandardCharsets.UTF_8));
+
+        io.cloudevents.CloudEvent ce = format.deserialize(raw, mapper);
+
+        assertThat(ce).isNotNull();
+        assertThat(ce.getData()).isNotNull();
+        assertThat(new String(ce.getData().toBytes(), StandardCharsets.UTF_8)).isEqualTo("mapped");
     }
 
     @Test
