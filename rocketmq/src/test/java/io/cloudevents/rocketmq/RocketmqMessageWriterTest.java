@@ -89,7 +89,7 @@ public class RocketmqMessageWriterTest {
             });
         }
         if (!event.getExtensionNames().isEmpty()) {
-            event.getExtensionNames().forEach(name -> addProperty(map, name, Objects.toString(event.getExtension(name)), false));
+            event.getExtensionNames().forEach(name -> addProperty(map, name, Objects.toString(event.getExtension(name)), true));
         }
         map.forEach(messageBuilder::addProperty);
         if (event.getData() != null) {

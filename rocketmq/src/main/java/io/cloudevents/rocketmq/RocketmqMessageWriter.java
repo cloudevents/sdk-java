@@ -62,7 +62,10 @@ final class RocketmqMessageWriter implements MessageWriter<CloudEventWriter<Mess
         }
         String propertyName = RocketmqConstants.ATTRIBUTES_TO_PROPERTY_NAMES.get(name);
         if (propertyName == null) {
-            propertyName = name;
+            // Extensions are not part of the standard attribute mapping, but the reader only
+            // recognizes message properties carrying the CloudEvents prefix as event context,
+            // so the prefix must be added here as well or the extension is dropped on read.
+            propertyName = RocketmqConstants.CE_PREFIX + name;
         }
         messageProperties.put(propertyName, value);
         return this;
