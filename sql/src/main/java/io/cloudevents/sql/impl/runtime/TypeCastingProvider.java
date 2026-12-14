@@ -3,6 +3,7 @@ package io.cloudevents.sql.impl.runtime;
 import io.cloudevents.sql.EvaluationContext;
 import io.cloudevents.sql.Type;
 
+import java.util.Locale;
 import java.util.Objects;
 
 public class TypeCastingProvider {
@@ -79,7 +80,7 @@ public class TypeCastingProvider {
     }
 
     private static boolean parseBool(String val) {
-        switch (val.toLowerCase()) {
+        switch (val.toLowerCase(Locale.ROOT)) {
             case "true":
                 return true;
             case "false":
