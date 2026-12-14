@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import static io.cloudevents.core.test.Data.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class CloudEventImplTest {
 
@@ -96,6 +97,21 @@ public class CloudEventImplTest {
             .build();
 
         assertThat(event1).isEqualTo(event2);
+    }
+
+    @ParameterizedTest
+    @EnumSource(SpecVersion.class)
+    void extensionNamesAreUnmodifiable(SpecVersion version) {
+        CloudEvent event = CloudEventBuilder.fromSpecVersion(version)
+            .withId(ID)
+            .withType(TYPE)
+            .withSource(SOURCE)
+            .withExtension("custom", "value")
+            .build();
+
+        assertThrows(UnsupportedOperationException.class, () -> event.getExtensionNames().remove("custom"));
+        assertThat(event.getExtensionNames()).containsExactly("custom");
+        assertThat(event.getExtension("custom")).isEqualTo("value");
     }
 
     @Test
