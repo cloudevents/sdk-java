@@ -103,7 +103,7 @@ public final class EventFormatProvider {
 	public EventFormat resolveFormat(String contentType) {
 		int i = contentType.indexOf(';');
 		if (i != -1) {
-			contentType = contentType.substring(0, i);
+			contentType = contentType.substring(0, i).trim();
 		}
 		return this.formats.get(contentType.toLowerCase(Locale.ROOT));
 	}
