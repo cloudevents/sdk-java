@@ -42,6 +42,8 @@ class JsonBatchFormatTest {
         EventFormatProvider provider = EventFormatProvider.getInstance();
         assertThat(provider.resolveBatchFormat("Application/CloudEvents-Batch+Json; charset=UTF-8"))
             .isInstanceOf(JsonFormat.class);
+        assertThat(provider.resolveBatchFormat("Application/CloudEvents-Batch+Json \t; charset=UTF-8"))
+            .isInstanceOf(JsonFormat.class);
         assertThat(provider.resolveFormat(JsonFormat.BATCH_CONTENT_TYPE)).isNull();
         assertThat(provider.resolveBatchFormat(JsonFormat.CONTENT_TYPE)).isNull();
         assertThat(provider.resolveFormat(JsonFormat.CONTENT_TYPE)).isInstanceOf(JsonFormat.class);

@@ -122,7 +122,10 @@ public final class EventFormatProvider {
 
 	private static String mediaType(String contentType) {
 		int i = contentType.indexOf(';');
-		return (i == -1 ? contentType : contentType.substring(0, i)).toLowerCase(Locale.ROOT);
+		if (i != -1) {
+			contentType = contentType.substring(0, i).trim();
+		}
+		return contentType.toLowerCase(Locale.ROOT);
 	}
 
 	/**
