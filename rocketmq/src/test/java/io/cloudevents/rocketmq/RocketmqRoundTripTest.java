@@ -19,8 +19,10 @@ package io.cloudevents.rocketmq;
 
 import io.cloudevents.CloudEvent;
 import io.cloudevents.core.builder.CloudEventBuilder;
+import io.cloudevents.core.message.Encoding;
 import io.cloudevents.core.message.MessageReader;
 import io.cloudevents.core.message.MessageWriter;
+import io.cloudevents.jackson.JsonFormat;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -48,16 +50,52 @@ public class RocketmqRoundTripTest {
 
         final MessageWriter<?, Message> writer = RocketMqMessageFactory.createWriter("topic");
         final Message message = writer.writeBinary(event);
+        assertThat(message.getProperties()).containsEntry("CE_myext", "myvalue").doesNotContainKey("myext");
 
-        final MessageReader reader = RocketMqMessageFactory.createReader(
+        final CloudEvent read = readerFor(message).toEvent();
+
+        assertThat(read).isEqualTo(event);
+    }
+
+    @Test
+    public void binaryRoundTripKeepsExtensionWithoutData() {
+        final CloudEvent event = CloudEventBuilder.v1()
+            .withId("1234")
+            .withType("type")
+            .withSource(URI.create("/source"))
+            .withExtension("myext", "myvalue")
+            .build();
+
+        final Message message = RocketMqMessageFactory.createWriter("topic").writeBinary(event);
+
+        assertThat(message.getProperties()).containsEntry("CE_myext", "myvalue").doesNotContainKey("myext");
+        assertThat(readerFor(message).toEvent()).isEqualTo(event);
+    }
+
+    @Test
+    public void structuredRoundTripKeepsContenttypeExtension() {
+        final CloudEvent event = CloudEventBuilder.v1()
+            .withId("1234")
+            .withType("type")
+            .withSource(URI.create("/source"))
+            .withDataContentType(Data.CONTENT_TYPE)
+            .withExtension("contenttype", "text/plain")
+            .build();
+
+        final Message message = RocketMqMessageFactory.createWriter("topic").writeStructured(event, JsonFormat.CONTENT_TYPE);
+
+        assertThat(message.getProperties()).containsExactlyEntriesOf(Map.of("CE_contenttype", JsonFormat.CONTENT_TYPE));
+        final MessageReader reader = readerFor(message);
+        assertThat(reader.getEncoding()).isEqualTo(Encoding.STRUCTURED);
+        assertThat(reader.toEvent()).isEqualTo(event);
+    }
+
+    private static MessageReader readerFor(final Message message) {
+        return RocketMqMessageFactory.createReader(
             message.getProperties().get(RocketmqConstants.PROPERTY_CONTENT_TYPE),
             message.getProperties(),
             bodyOf(message)
         );
-        final CloudEvent read = reader.toEvent();
-
-        assertThat(read.getExtensionNames()).contains("myext");
-        assertThat(read.getExtension("myext")).isEqualTo("myvalue");
     }
 
     private static byte[] bodyOf(final Message message) {

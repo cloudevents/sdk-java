@@ -66,6 +66,10 @@ final class RocketmqMessageWriter implements MessageWriter<CloudEventWriter<Mess
             // recognizes message properties carrying the CloudEvents prefix as event context,
             // so the prefix must be added here as well or the extension is dropped on read.
             propertyName = RocketmqConstants.CE_PREFIX + name;
+            if (RocketmqConstants.PROPERTY_CONTENT_TYPE.equals(propertyName)) {
+                throw CloudEventRWException.newOther("Cannot write extension '" + name
+                    + "' in RocketMQ binary mode because '" + propertyName + "' is reserved for the content type");
+            }
         }
         messageProperties.put(propertyName, value);
         return this;

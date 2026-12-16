@@ -18,10 +18,13 @@
 package io.cloudevents.rocketmq;
 
 import io.cloudevents.CloudEvent;
+import io.cloudevents.core.builder.CloudEventBuilder;
 import io.cloudevents.core.format.EventFormat;
 import io.cloudevents.core.message.MessageWriter;
 import io.cloudevents.core.mock.CSVFormat;
 import io.cloudevents.core.v1.CloudEventV1;
+import io.cloudevents.rw.CloudEventRWException;
+import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -30,8 +33,11 @@ import org.apache.rocketmq.client.apis.message.Message;
 import org.apache.rocketmq.client.apis.message.MessageBuilder;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class RocketmqMessageWriterTest {
 
@@ -51,6 +57,25 @@ public class RocketmqMessageWriterTest {
 
         assertThat(Objects.toString(actualMessage.getBody())).isEqualTo(Objects.toString(expectedMessage.getBody()));
         assertThat(actualMessage.getProperties()).isEqualTo(expectedMessage.getProperties());
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "application/json")
+    public void rejectsContenttypeExtensionInBinaryMode(final String dataContentType) {
+        final CloudEvent event = CloudEventBuilder.v1()
+            .withId("1234")
+            .withType("type")
+            .withSource(URI.create("/source"))
+            .withData(new byte[]{1})
+            .withDataContentType(dataContentType)
+            .withExtension("contenttype", "text/plain")
+            .build();
+        final MessageWriter<?, Message> writer = RocketMqMessageFactory.createWriter("topic");
+
+        assertThatThrownBy(() -> writer.writeBinary(event))
+            .isInstanceOf(CloudEventRWException.class)
+            .hasMessageContaining("CE_contenttype");
     }
 
     /**
@@ -84,12 +109,12 @@ public class RocketmqMessageWriterTest {
                 if (name.equals(CloudEventV1.DATACONTENTTYPE) && event.getAttribute(name) != null) {
                     map.put(RocketmqConstants.PROPERTY_CONTENT_TYPE, event.getAttribute(name).toString());
                 } else {
-                    addProperty(map, name, Objects.toString(event.getAttribute(name)), true);
+                    addProperty(map, name, Objects.toString(event.getAttribute(name)));
                 }
             });
         }
         if (!event.getExtensionNames().isEmpty()) {
-            event.getExtensionNames().forEach(name -> addProperty(map, name, Objects.toString(event.getExtension(name)), true));
+            event.getExtensionNames().forEach(name -> addProperty(map, name, Objects.toString(event.getExtension(name))));
         }
         map.forEach(messageBuilder::addProperty);
         if (event.getData() != null) {
@@ -107,11 +132,7 @@ public class RocketmqMessageWriterTest {
         return messageBuilder.build();
     }
 
-    private void addProperty(final Map<String, String> map, final String name, final String value, final boolean prefix) {
-        if (prefix) {
-            map.put(String.format(RocketmqConstants.CE_PREFIX + "%s", name), value);
-        } else {
-            map.put(name, value);
-        }
+    private void addProperty(final Map<String, String> map, final String name, final String value) {
+        map.put(RocketmqConstants.CE_PREFIX + name, value);
     }
 }
