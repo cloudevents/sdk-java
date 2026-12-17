@@ -120,7 +120,11 @@ class XMLDeserializer implements CloudEventReader {
         // And handle any data
 
         if (dataElement != null) {
-            return writer.end(processData(dataElement));
+            final CloudEventData data = processData(dataElement);
+            if (data == null) {
+                return writer.end();
+            }
+            return writer.end(mapper.map(data));
         } else {
             return writer.end();
         }
