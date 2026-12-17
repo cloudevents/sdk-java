@@ -18,9 +18,12 @@ package io.cloudevents.protobuf;
 
 import com.google.protobuf.Message;
 import com.google.protobuf.util.JsonFormat;
+import io.cloudevents.CloudEventData;
 import io.cloudevents.core.builder.CloudEventBuilder;
+import io.cloudevents.core.data.BytesCloudEventData;
 import io.cloudevents.core.format.EventFormat;
 import io.cloudevents.core.provider.EventFormatProvider;
+import io.cloudevents.rw.CloudEventDataMapper;
 import io.cloudevents.v1.proto.CloudEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,9 +36,12 @@ import java.io.IOException;
 import java.io.Reader;
 import java.net.URI;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import static com.google.common.truth.extensions.proto.ProtoTruth.assertThat;
@@ -84,6 +90,26 @@ class ProtobufFormatTest {
         assertThat(file).isNotNull();
         File dataFile = new File(file.getFile());
         return new FileReader(dataFile);
+    }
+
+    @Test
+    public void deserializeAppliesDataMapper() {
+        byte[] raw = format.serialize(V1_WITH_TEXT_DATA);
+        BytesCloudEventData mappedData = BytesCloudEventData.wrap("mapped".getBytes(StandardCharsets.UTF_8));
+        AtomicReference<CloudEventData> mapperInput = new AtomicReference<>();
+        CloudEventDataMapper<BytesCloudEventData> mapper = data -> {
+            mapperInput.set(data);
+            return mappedData;
+        };
+
+        io.cloudevents.CloudEvent actual = format.deserialize(raw, mapper);
+        io.cloudevents.CloudEvent expected = CloudEventBuilder.v1(V1_WITH_TEXT_DATA)
+            .withTime(V1_WITH_TEXT_DATA.getTime().withOffsetSameInstant(ZoneOffset.UTC))
+            .withData(mappedData)
+            .build();
+
+        assertThat(mapperInput).hasValue(V1_WITH_TEXT_DATA.getData());
+        assertThat(actual).isEqualTo(expected);
     }
 
     @Test
