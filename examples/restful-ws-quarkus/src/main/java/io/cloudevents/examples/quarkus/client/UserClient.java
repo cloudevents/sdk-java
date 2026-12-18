@@ -5,7 +5,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 
 import io.cloudevents.CloudEvent;
-import io.cloudevents.jackson.JsonFormat;
+import io.cloudevents.jackson3.JsonFormat;
 
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
