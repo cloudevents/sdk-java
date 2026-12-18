@@ -82,7 +82,11 @@ $ curl http://localhost:8080/users
 
 ## Build and execution
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+Maven uses Quarkus 3 on JDK 17 through 20. On JDK 21 and later, it
+activates the `quarkus4` profile because the Quarkus 4 build plugin
+requires Java 21. Both configurations use the same Jackson 3 CloudEvents
+format for event payloads. Run the packaged application with the JDK
+you used to build it.
 
 If you want to learn more about Quarkus, please visit its website: https://quarkus.io/ .
 
@@ -95,11 +99,9 @@ mvn quarkus:dev
 
 ### Packaging and running the application
 
-The application can be packaged using `mvn package`.
-It produces the `cloudevents-restful-ws-quarkus-example-1.0-SNAPSHOT-runner.jar` file in the `/target` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/lib` directory.
-
-The application is now runnable using `java -jar target/cloudevents-restful-ws-quarkus-example-1.0-SNAPSHOT-runner.jar`.
+Run `mvn package` in this directory, then start the application with
+`java -jar target/quarkus-app/quarkus-run.jar`. Keep the entire
+`target/quarkus-app` directory together when copying the application.
 
 ### Creating a native executable
 
