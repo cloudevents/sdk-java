@@ -89,8 +89,10 @@ new ResourceConfig(EventReceiverResource.class)
 Use `@BinaryEncoding` on a resource method to return a binary response, or
 `@StructuredEncoding("application/cloudevents+csv")` to select a different
 registered format. If the runtime supplies no method annotations, the writer
-uses the application default. Client request encoding still follows the
-entity's media type.
+uses the application default. If the configured value does not match a format
+registered in `EventFormatProvider`, unannotated CloudEvent responses fail with
+an error. The `Accept` header and `@Produces` do not change the selected response
+encoding. Client request encoding still follows the entity's media type.
 
 ## Sending CloudEvents
 
