@@ -49,10 +49,8 @@ public class KafkaHeaders {
 
     public static String getParsedKafkaHeader(Headers headers, String key) {
         Header h = headers.lastHeader(key);
-        if (h == null) {
-            return null;
-        }
-        return new String(h.value(), StandardCharsets.UTF_8);
+        byte[] value = h == null ? null : h.value();
+        return value == null ? null : new String(value, StandardCharsets.UTF_8);
     }
 
 }
