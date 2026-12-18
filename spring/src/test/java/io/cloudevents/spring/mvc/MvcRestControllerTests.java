@@ -17,9 +17,12 @@ package io.cloudevents.spring.mvc;
 
 import io.cloudevents.CloudEvent;
 import io.cloudevents.core.builder.CloudEventBuilder;
+import io.cloudevents.jackson.JsonFormat;
 import io.cloudevents.spring.http.CloudEventHttpUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -37,6 +40,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -123,6 +128,46 @@ class MvcRestControllerTests {
             .expectBody(String.class).isEqualTo(BODY);
     }
 
+    @Test
+    void readsBatchInOrder() {
+        testClient.post().uri("batch")
+            .contentType(MediaType.parseMediaType("application/cloudevents-batch+json; charset=UTF-8"))
+            .body("""
+                [{"specversion":"1.0","id":"b","type":"test","source":"/test","data":42},
+                 {"specversion":"1.0","id":"a","type":"test","source":"/test"}]
+                """)
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(String.class).isEqualTo("b,a");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[]", """
+        [{"specversion":"1.0","type":"test","source":"/test","id":"1","data":42}]
+        """})
+    void echoesBatch(String batch) {
+        MediaType mediaType = MediaType.parseMediaType(JsonFormat.BATCH_CONTENT_TYPE);
+        JsonFormat format = new JsonFormat();
+        List<CloudEvent> expected = format.deserializeBatch(batch.getBytes(StandardCharsets.UTF_8));
+        testClient.post().uri("batch/echo").contentType(mediaType).accept(mediaType).body(batch)
+            .exchange()
+            .expectStatus().isOk()
+            .expectHeader().contentTypeCompatibleWith(mediaType)
+            .expectHeader().doesNotExist("ce-id")
+            .expectBody(byte[].class).value(bytes ->
+                assertThat(format.deserializeBatch(bytes)).containsExactlyElementsOf(expected));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "[null]", "[{}]", "[] []", """
+        [{"specversion":"1.0","type":"test","source":"/test","id":"1"},
+         {"specversion":"0.3","type":"test","source":"/test","id":"2"}]
+        """})
+    void rejectsInvalidBatch(String batch) {
+        testClient.post().uri("batch").contentType(MediaType.parseMediaType(JsonFormat.BATCH_CONTENT_TYPE))
+            .body(batch).exchange().expectStatus().isBadRequest();
+    }
+
     @SpringBootApplication
     @RestController
     static class TestApplication {
@@ -148,12 +193,23 @@ class MvcRestControllerTests {
                 .build();
         }
 
+        @PostMapping("/batch")
+        public String batch(@RequestBody List<CloudEvent> events) {
+            return String.join(",", events.stream().map(CloudEvent::getId).toList());
+        }
+
+        @PostMapping("/batch/echo")
+        public List<CloudEvent> echoBatch(@RequestBody List<CloudEvent> events) {
+            return events;
+        }
+
         @Configuration
         public static class CloudEventHandlerConfiguration implements WebMvcConfigurer {
 
             @Override
             public void configureMessageConverters(HttpMessageConverters.ServerBuilder builder) {
                 builder.addCustomConverter(new CloudEventHttpMessageConverter());
+                builder.addCustomConverter(new CloudEventBatchHttpMessageConverter(new JsonFormat()));
             }
         }
     }

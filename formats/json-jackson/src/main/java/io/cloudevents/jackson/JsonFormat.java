@@ -17,11 +17,13 @@
 package io.cloudevents.jackson;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import io.cloudevents.CloudEvent;
 import io.cloudevents.CloudEventData;
 import io.cloudevents.core.builder.CloudEventBuilder;
+import io.cloudevents.core.format.BatchEventFormat;
 import io.cloudevents.core.format.EventDeserializationException;
 import io.cloudevents.core.format.EventFormat;
 import io.cloudevents.core.format.EventSerializationException;
@@ -29,6 +31,8 @@ import io.cloudevents.rw.CloudEventDataMapper;
 import io.cloudevents.rw.CloudEventRWException;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
@@ -38,12 +42,15 @@ import java.util.regex.Pattern;
  * If you want to use the {@link CloudEvent} serializers/deserializers directly in your mapper, you can use {@link #getCloudEventJacksonModule()} or
  * {@link #getCloudEventJacksonModule(boolean, boolean)} to get a {@link SimpleModule} to register in your {@link ObjectMapper} instance.
  */
-public final class JsonFormat implements EventFormat {
+public final class JsonFormat implements BatchEventFormat {
 
     /**
      * Content type associated with the JSON event format
      */
     public static final String CONTENT_TYPE = "application/cloudevents+json";
+    /** Media type for the JSON Batch Format. */
+    public static final String BATCH_CONTENT_TYPE = "application/cloudevents-batch+json";
+
     /**
      * Subtype names before the +json suffix use the characters from RFC 6838, section 4.2.
      */
@@ -172,6 +179,38 @@ public final class JsonFormat implements EventFormat {
                 .withData(mapper.map(deserialized.getData()))
                 .build();
         } catch (CloudEventRWException e) {
+            throw new EventDeserializationException(e);
+        }
+    }
+
+    @Override
+    public String batchContentType() {
+        return BATCH_CONTENT_TYPE;
+    }
+
+    @Override
+    public byte[] serializeBatch(List<CloudEvent> events) {
+        if (events == null || events.stream().anyMatch(Objects::isNull)) {
+            throw new EventSerializationException(new IllegalArgumentException("Expected a list of non-null CloudEvents"));
+        }
+        try {
+            return mapper.writeValueAsBytes(events);
+        } catch (JsonProcessingException e) {
+            throw new EventSerializationException(e);
+        }
+    }
+
+    @Override
+    public List<CloudEvent> deserializeBatch(byte[] bytes) {
+        try {
+            List<CloudEvent> events = mapper.readerForListOf(CloudEvent.class)
+                .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                .readValue(bytes);
+            if (events == null || events.stream().anyMatch(Objects::isNull)) {
+                throw new EventDeserializationException(new IllegalArgumentException("Expected an array of non-null CloudEvents"));
+            }
+            return events;
+        } catch (IOException e) {
             throw new EventDeserializationException(e);
         }
     }
