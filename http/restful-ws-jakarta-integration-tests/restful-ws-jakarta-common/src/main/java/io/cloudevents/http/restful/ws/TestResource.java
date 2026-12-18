@@ -35,6 +35,13 @@ public class TestResource {
     }
 
     @GET
+    @Path("getBinaryEvent")
+    @BinaryEncoding
+    public CloudEvent getBinaryEvent() {
+        return Data.V1_MIN;
+    }
+
+    @GET
     @Path("getStructuredEvent")
     @StructuredEncoding("application/cloudevents+csv")
     public CloudEvent getStructuredEvent() {
