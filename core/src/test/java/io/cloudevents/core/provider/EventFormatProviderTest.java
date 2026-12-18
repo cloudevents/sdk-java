@@ -43,7 +43,9 @@ public class EventFormatProviderTest {
     @ValueSource(strings = {
         "APPLICATION/CLOUDEVENTS+CSV",
         "Application/CloudEvents+Csv",
-        "application/CLOUDEVENTS+csv; charset=UTF-8"
+        "application/CLOUDEVENTS+csv; charset=UTF-8",
+        "application/cloudevents+csv ; charset=UTF-8",
+        "APPLICATION/CLOUDEVENTS+CSV\t; charset=UTF-8"
     })
     void resolveCSVWithCaseInsensitiveContentType(String contentType) {
         assertThat(EventFormatProvider.getInstance().resolveFormat(contentType))
