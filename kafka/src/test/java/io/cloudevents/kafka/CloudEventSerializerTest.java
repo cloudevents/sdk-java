@@ -28,6 +28,7 @@ import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -87,6 +88,51 @@ public class CloudEventSerializerTest {
             .doesNotThrowAnyException();
 
         assertProducesMessagesWithEncoding(serializer, Encoding.STRUCTURED);
+    }
+
+    @Test
+    void structuredWithDottedFormatKey() {
+        EventFormatProvider.getInstance().registerFormat(CSVFormat.INSTANCE);
+        CloudEventSerializer serializer = new CloudEventSerializer();
+        serializer.configure(Map.of(
+            CloudEventSerializer.ENCODING_CONFIG, "STRUCTURED",
+            "cloudevents.serializer.event.format", CSVFormat.INSTANCE.serializedContentType()), false);
+
+        assertProducesMessagesWithEncoding(serializer, Encoding.STRUCTURED);
+    }
+
+    @Test
+    void dottedFormatKeyAcceptsAnEventFormat() {
+        EventFormatProvider.getInstance().registerFormat(CSVFormat.INSTANCE);
+        CloudEventSerializer serializer = new CloudEventSerializer();
+        serializer.configure(Map.of(
+            CloudEventSerializer.ENCODING_CONFIG, Encoding.STRUCTURED,
+            "cloudevents.serializer.event.format", CSVFormat.INSTANCE), false);
+
+        assertProducesMessagesWithEncoding(serializer, Encoding.STRUCTURED);
+    }
+
+    @Test
+    void originalFormatKeyTakesPrecedence() {
+        EventFormatProvider.getInstance().registerFormat(CSVFormat.INSTANCE);
+        CloudEventSerializer serializer = new CloudEventSerializer();
+        serializer.configure(Map.of(
+            CloudEventSerializer.ENCODING_CONFIG, Encoding.STRUCTURED,
+            CloudEventSerializer.EVENT_FORMAT_CONFIG, CSVFormat.INSTANCE,
+            "cloudevents.serializer.event.format", "unknown"), false);
+
+        assertProducesMessagesWithEncoding(serializer, Encoding.STRUCTURED);
+    }
+
+    @Test
+    void invalidDottedFormatReportsTheConfiguredKey() {
+        CloudEventSerializer serializer = new CloudEventSerializer();
+        assertThatCode(() -> serializer.configure(Map.of(
+            CloudEventSerializer.ENCODING_CONFIG, "STRUCTURED",
+            "cloudevents.serializer.event.format", "unknown"), false))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("cloudevents.serializer.event.format")
+            .hasMessageContaining("unknown");
     }
 
     private void assertProducesMessagesWithEncoding(CloudEventSerializer serializer, Encoding expectedEncoding) {
