@@ -22,9 +22,11 @@ import io.cloudevents.SpecVersion;
 import io.cloudevents.core.message.Encoding;
 import io.cloudevents.core.message.MessageReader;
 import io.cloudevents.core.mock.CSVFormat;
-import io.cloudevents.types.Time;
 import org.apache.kafka.common.header.Headers;
 import org.apache.kafka.common.header.internals.RecordHeaders;
+import io.cloudevents.rw.CloudEventRWException;
+import io.cloudevents.types.Time;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -36,6 +38,7 @@ import static io.cloudevents.core.test.Data.*;
 import static io.cloudevents.kafka.KafkaUtils.header;
 import static io.cloudevents.kafka.KafkaUtils.kafkaHeaders;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class KafkaMessageFactoryTest {
 
@@ -64,6 +67,26 @@ public class KafkaMessageFactoryTest {
             .isEqualTo(Encoding.STRUCTURED);
         assertThat(message.toEvent())
             .isEqualTo(event);
+    }
+
+    @Test
+    public void readBinaryWithNullContentType() {
+        Headers headers = kafkaHeaders(
+            header("ce_specversion", SpecVersion.V1.toString()),
+            header("ce_id", ID),
+            header("ce_type", TYPE),
+            header("ce_source", SOURCE.toString())
+        ).add("content-type", null);
+
+        assertThat(KafkaMessageFactory.createReader(headers, null).toEvent()).isEqualTo(V1_MIN);
+    }
+
+    @Test
+    public void nullSpecVersionReportsUnknownEncoding() {
+        Headers headers = new RecordHeaders().add("ce_specversion", null);
+
+        assertThatThrownBy(() -> KafkaMessageFactory.createReader(headers, null))
+            .isInstanceOf(CloudEventRWException.class);
     }
 
     public static Stream<Arguments> binaryTestArguments() {
