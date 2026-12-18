@@ -33,7 +33,7 @@
 
     <properties>
         <module-name>io.cloudevents.formats.xml</module-name>
-        <xmlunit.version>2.10.0</xmlunit.version>
+        <xmlunit.version>2.14.0</xmlunit.version>
     </properties>
 
     <dependencies>
@@ -47,7 +47,7 @@
         <dependency>
             <groupId>jakarta.xml.bind</groupId>
             <artifactId>jakarta.xml.bind-api</artifactId>
-            <version>4.0.5</version>
+            <version>4.0.6</version>
         </dependency>
 
         <!-- Test deps -->
