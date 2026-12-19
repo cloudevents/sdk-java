@@ -18,12 +18,15 @@ package io.cloudevents.http;
 
 import io.cloudevents.CloudEvent;
 import io.cloudevents.SpecVersion;
+import io.cloudevents.core.builder.CloudEventBuilder;
 import io.cloudevents.core.message.Encoding;
 import io.cloudevents.core.message.MessageReader;
 import io.cloudevents.core.message.impl.GenericStructuredMessageReader;
 import io.cloudevents.core.mock.CSVFormat;
 import io.cloudevents.http.impl.HttpMessageWriter;
+import io.cloudevents.rw.CloudEventRWException;
 import io.cloudevents.types.Time;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -35,8 +38,10 @@ import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
+import static io.cloudevents.core.message.impl.HttpHeaderValuesTestUtils.withoutPercentEncoding;
 import static io.cloudevents.core.test.Data.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class HttpMessageReaderWriterTest {
 
@@ -119,6 +124,82 @@ public class HttpMessageReaderWriterTest {
             .isEqualTo(Encoding.BINARY);
         assertThat(message.toEvent())
             .isEqualTo(expectedEvent);
+    }
+
+    @Test
+    void testBinaryHeaderValuesArePercentEncoded() {
+        CloudEvent event = CloudEventBuilder.v1()
+            .withId(ID)
+            .withType(TYPE)
+            .withSource(SOURCE)
+            .withSubject(" 100% \"sure\" \u20AC")
+            .withDataContentType("text/plain; charset=\"utf-8\"")
+            .withExtension("note", "a b")
+            .build();
+
+        Map<String, String> headers = new HashMap<>();
+        HttpMessageFactory.createWriter(headers::put, body -> {}).writeBinary(event);
+
+        assertThat(headers)
+            .containsEntry("ce-subject", "%20100%25 %22sure%22 %E2%82%AC")
+            .containsEntry("ce-note", "a b")
+            .containsEntry("Content-Type", "text/plain; charset=\"utf-8\"");
+        assertThat(HttpMessageFactory.createReader(headers, null).toEvent())
+            .isEqualTo(event);
+    }
+
+    @Test
+    void testReadBinaryDecodesHeaderValues() {
+        Map<String, String> headers = createHeaders()
+            .add("ce-specversion", "\"1.0\"")
+            .add("ce-id", ID)
+            .add("ce-type", TYPE)
+            .add("ce-source", SOURCE.toString())
+            .add("ce-subject", "\"quoted\" a%20b %e2%82%ac");
+
+        assertThat(HttpMessageFactory.createReader(headers, null).toEvent().getSubject())
+            .isEqualTo("quoted a b \u20AC");
+    }
+
+    @Test
+    void testReadBinaryRejectsInvalidUtf8() {
+        Map<String, String> headers = createHeaders()
+            .add("ce-specversion", SpecVersion.V1.toString())
+            .add("ce-id", ID)
+            .add("ce-type", TYPE)
+            .add("ce-source", SOURCE.toString())
+            .add("ce-subject", "%C0%A0");
+
+        assertThatThrownBy(() -> HttpMessageFactory.createReader(headers, null).toEvent())
+            .isInstanceOf(CloudEventRWException.class);
+    }
+
+    @Test
+    void testBinaryHeaderValuesWithoutPercentEncoding() {
+        withoutPercentEncoding(() -> {
+            CloudEvent event = CloudEventBuilder.v1()
+                .withId(ID)
+                .withType(TYPE)
+                .withSource(SOURCE)
+                .withSubject(" 100% \"sure\" \u20AC")
+                .build();
+
+            Map<String, String> headers = new HashMap<>();
+            HttpMessageFactory.createWriter(headers::put, body -> {}).writeBinary(event);
+
+            assertThat(headers).containsEntry("ce-subject", " 100% \"sure\" \u20AC");
+            assertThat(HttpMessageFactory.createReader(headers, null).toEvent())
+                .isEqualTo(event);
+
+            headers.put("ce-subject", "\"quoted\" a%20b %C0%A0");
+            assertThat(HttpMessageFactory.createReader(headers, null).toEvent().getSubject())
+                .isEqualTo("\"quoted\" a%20b %C0%A0");
+
+            headers.put("ce-specversion", "\"1.0\"");
+            assertThatThrownBy(() -> HttpMessageFactory.createReader(headers, null))
+                .isInstanceOf(CloudEventRWException.class)
+                .hasMessageContaining("\"1.0\"");
+        });
     }
 
     public static Stream<Arguments> binaryTestArguments() {

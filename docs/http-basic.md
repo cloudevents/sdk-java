@@ -46,6 +46,25 @@ public class HttpMessageFactory {
 }
 ```
 
+## Header values
+
+In binary mode, the values of the `ce-` headers are percent-encoded and decoded
+as described in the
+[HTTP Protocol Binding](https://github.com/cloudevents/spec/blob/main/cloudevents/bindings/http-protocol-binding.md#3132-http-header-values).
+This applies to this module and to the bindings listed above.
+
+Older versions of the SDK wrote and read these values as they are, so values
+with `%`, `"`, characters outside visible ASCII or leading and trailing spaces
+can look different between an old and a new sender or receiver. To keep the old
+behavior during the transition, set the `io.cloudevents.http.percentEncoding`
+system property to `false`:
+
+```shell
+java -Dio.cloudevents.http.percentEncoding=false -jar app.jar
+```
+
+The property is read once, so set it before the first event is sent or received.
+
 ## Examples
 
 - [Standard Java HttpServer](https://github.com/cloudevents/sdk-java/tree/main/examples/basic-http/src/main/java/io/cloudevents/examples/http/basic/BasicHttpServer.java)
