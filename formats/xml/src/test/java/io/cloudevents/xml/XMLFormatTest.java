@@ -18,7 +18,9 @@
 package io.cloudevents.xml;
 
 import io.cloudevents.CloudEvent;
+import io.cloudevents.core.data.BytesCloudEventData;
 import io.cloudevents.core.format.EventFormat;
+import io.cloudevents.rw.CloudEventDataMapper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -129,6 +131,16 @@ public class XMLFormatTest {
             Arguments.of(V03_MIN, "v03/min.xml")
 
         );
+    }
+
+    @Test
+    public void deserializeAppliesDataMapper() throws IOException {
+        CloudEventDataMapper<BytesCloudEventData> mapper =
+            ignored -> BytesCloudEventData.wrap("mapped".getBytes(StandardCharsets.UTF_8));
+
+        CloudEvent ce = format.deserialize(TestUtils.getData("v1/text_data.xml"), mapper);
+
+        assertThat(new String(ce.getData().toBytes(), StandardCharsets.UTF_8)).isEqualTo("mapped");
     }
 
     @ParameterizedTest

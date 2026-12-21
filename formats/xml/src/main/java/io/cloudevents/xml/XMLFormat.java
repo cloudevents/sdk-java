@@ -59,7 +59,7 @@ public class XMLFormat implements EventFormat {
         throws EventDeserializationException {
 
         final Document doc = XMLUtils.parseIntoDocument(bytes);
-        return new XMLDeserializer(doc).read(CloudEventBuilder::fromSpecVersion);
+        return new XMLDeserializer(doc).read(CloudEventBuilder::fromSpecVersion, mapper);
 
     }
 
