@@ -113,7 +113,7 @@
                 <jdk>[21,)</jdk>
             </activation>
             <properties>
-                <quarkus.version>4.0.2</quarkus.version>
+                <quarkus.version>4.0.2.1</quarkus.version>
             </properties>
             <dependencyManagement>
                 <dependencies>
