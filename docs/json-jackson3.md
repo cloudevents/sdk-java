@@ -82,6 +82,9 @@ Events retain their order. If any element is invalid, deserialization fails
 for the whole batch. A configured `JsonFormat` also exposes these methods
 and applies its options to each event.
 
+These batch APIs require version 5.2.0 or later. The dependency example above
+pins the latest published release; update its version when using batches.
+
 ## Mapping `CloudEventData` to POJOs using Jackson `ObjectMapper`
 
 Using the Jackson `ObjectMapper`, you can easily extract a POJO starting from
