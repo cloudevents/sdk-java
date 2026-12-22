@@ -185,20 +185,9 @@ class XMLDeserializer implements CloudEventReader {
 
                     Element eventData = findFirstElement(data);
 
-                    Element newRoot = newDoc.createElementNS(eventData.getNamespaceURI(), eventData.getLocalName());
+                    // Import the whole data root so its attributes and text survive.
+                    Node newRoot = newDoc.importNode(eventData, true);
                     newDoc.appendChild(newRoot);
-
-                    // Copy the children...
-                    NodeList nodesToCopy = eventData.getChildNodes();
-
-                    for (int i = 0; i < nodesToCopy.getLength(); i++) {
-                        Node n = nodesToCopy.item(i);
-
-                        if (n.getNodeType() == Node.ELEMENT_NODE) {
-                            Node newNode = newDoc.importNode(n, true);
-                            newRoot.appendChild(newNode);
-                        }
-                    }
 
                     newDoc.normalizeDocument();
                     retVal = XMLCloudEventData.wrap(newDoc);

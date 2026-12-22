@@ -67,6 +67,50 @@ public class XMLFormatTest {
         assertThat(ce.getExtension(name)).isEqualTo(expected);
     }
 
+    @Test
+    public void xmlDataRootAttributesAndTextSurviveRoundTrip() {
+        String xml = """
+            <event xmlns="http://cloudevents.io/xmlformat/V1"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                   specversion="1.0">
+                <id>1</id>
+                <source>http://localhost/source</source>
+                <type>mock.test</type>
+                <datacontenttype>application/xml</datacontenttype>
+                <data xsi:type="xs:any">
+                    <Order xmlns="http://someauthority.example/" id="42" status="shipped">
+                        <Item sku="A1">Widget</Item>
+                    </Order>
+                </data>
+            </event>
+            """;
+        String serialized = new String(format.serialize(format.deserialize(xml.getBytes(StandardCharsets.UTF_8))),
+            StandardCharsets.UTF_8);
+        assertThat(serialized).contains("id=\"42\"").contains("status=\"shipped\"").contains(">Widget</Item>");
+    }
+
+    @Test
+    public void xmlDataRootTextOnlyElementIsPreserved() {
+        String xml = """
+            <event xmlns="http://cloudevents.io/xmlformat/V1"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                   specversion="1.0">
+                <id>1</id>
+                <source>http://localhost/source</source>
+                <type>mock.test</type>
+                <datacontenttype>application/xml</datacontenttype>
+                <data xsi:type="xs:any">
+                    <greeting xmlns="">Hello World</greeting>
+                </data>
+            </event>
+            """;
+        String serialized = new String(format.serialize(format.deserialize(xml.getBytes(StandardCharsets.UTF_8))),
+            StandardCharsets.UTF_8);
+        assertThat(serialized).contains("Hello World");
+    }
+
     @ParameterizedTest
     @MethodSource("serializeTestArgumentsDefault")
     /**
