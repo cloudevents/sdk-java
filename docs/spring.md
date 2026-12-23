@@ -7,7 +7,7 @@ nav_order: 5
 
 [![Javadocs](http://www.javadoc.io/badge/io.cloudevents/cloudevents-spring.svg?color=green)](http://www.javadoc.io/doc/io.cloudevents/cloudevents-spring)
 
-This module provides the integration of `CloudEvent` with different Spring APIs, like MVC, WebFlux, RSocket and Messaging.
+This module provides the integration of `CloudEvent` with different Spring APIs, like MVC, WebFlux, RSocket, Messaging and AMQP.
 
 For Maven-based projects, use the following dependency:
 
@@ -173,6 +173,19 @@ public RecordMessageConverter recordMessageConverter() {
 ```
 
 Use the `ByteArrayDeserializer` for the values, since the default `StringDeserializer` changes binary data.
+
+### Spring AMQP
+
+`io.cloudevents.spring.amqp.CloudEventMessageConverter` maps CloudEvents to Spring AMQP `Message` instances. Add `spring-amqp` or `spring-rabbit` to the application, then register the converter:
+
+```java
+@Bean
+public CloudEventMessageConverter cloudEventMessageConverter() {
+    return new CloudEventMessageConverter();
+}
+```
+
+Binary messages use the AMQP `content-type` property and `cloudEvents:` application properties. The reader also accepts the `cloudEvents_` prefix. Structured messages are detected from a registered CloudEvents content type such as `application/cloudevents+json`. Writes keep unrelated message properties such as the correlation id and do not modify the caller's `MessageProperties`.
 
 ### Generic Encoder and Decoder
 
