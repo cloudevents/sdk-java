@@ -36,6 +36,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static io.cloudevents.core.test.Data.*;
@@ -141,6 +142,40 @@ public class XMLFormatTest {
         CloudEvent ce = format.deserialize(TestUtils.getData("v1/text_data.xml"), mapper);
 
         assertThat(new String(ce.getData().toBytes(), StandardCharsets.UTF_8)).isEqualTo("mapped");
+    }
+
+    @Test
+    public void deserializeSkipsDataMapperWhenDataIsAbsent() {
+        AtomicInteger mapperCalls = new AtomicInteger();
+        CloudEventDataMapper<BytesCloudEventData> mapper = data -> {
+            mapperCalls.incrementAndGet();
+            return BytesCloudEventData.wrap(data.toBytes());
+        };
+
+        CloudEvent ce = format.deserialize(format.serialize(V1_MIN), mapper);
+
+        assertThat(ce.getData()).isNull();
+        assertThat(mapperCalls.get()).isZero();
+    }
+
+    @Test
+    public void deserializeSkipsDataMapperForUnsupportedDataType() {
+        byte[] raw = ("<event xmlns=\"http://cloudevents.io/xmlformat/V1\""
+            + " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""
+            + " xmlns:xs=\"http://www.w3.org/2001/XMLSchema\""
+            + " specversion=\"1.0\">"
+            + "<id>1</id><source>http://localhost/source</source><type>mock.test</type>"
+            + "<data xsi:type=\"xs:int\">5</data></event>").getBytes(StandardCharsets.UTF_8);
+        AtomicInteger mapperCalls = new AtomicInteger();
+        CloudEventDataMapper<BytesCloudEventData> mapper = data -> {
+            mapperCalls.incrementAndGet();
+            return BytesCloudEventData.wrap(data.toBytes());
+        };
+
+        CloudEvent ce = format.deserialize(raw, mapper);
+
+        assertThat(ce.getData()).isNull();
+        assertThat(mapperCalls.get()).isZero();
     }
 
     @ParameterizedTest
