@@ -20,7 +20,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class TCKTestSuite {
+public class TCKTest {
 
     public static class TestSuiteModel {
         public String name;
