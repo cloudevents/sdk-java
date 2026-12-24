@@ -30,14 +30,19 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.converter.HttpMessageNotWritableException;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Reads and writes HTTP batches declared as {@code List<CloudEvent>}.
+ * Reads and writes HTTP batches declared as {@code Collection<CloudEvent>},
+ * such as {@code List<CloudEvent>}, {@code Collection<CloudEvent>} or
+ * {@code ArrayList<CloudEvent>}. Reading produces an {@code ArrayList}, so the
+ * declared parameter type must be able to accept one.
  * Register before general-purpose JSON converters.
  */
-public final class CloudEventBatchHttpMessageConverter extends AbstractSmartHttpMessageConverter<List<CloudEvent>> {
+public final class CloudEventBatchHttpMessageConverter extends AbstractSmartHttpMessageConverter<Collection<CloudEvent>> {
 
     private final BatchEventFormat format;
 
@@ -49,48 +54,51 @@ public final class CloudEventBatchHttpMessageConverter extends AbstractSmartHttp
         this.format = format;
     }
 
-    private static boolean isEventList(ResolvableType type) {
-        return type.resolve() == List.class && type.resolveGeneric(0) == CloudEvent.class;
+    private static boolean isEventCollection(ResolvableType type) {
+        Class<?> raw = type.resolve();
+        return raw != null && Collection.class.isAssignableFrom(raw) && type.resolveGeneric(0) == CloudEvent.class;
     }
 
     @Override
     public boolean canRead(ResolvableType type, @Nullable MediaType mediaType) {
-        return isEventList(type) && mediaType != null && canRead(mediaType);
+        Class<?> raw = type.resolve();
+        return raw != null && raw.isAssignableFrom(ArrayList.class) && isEventCollection(type)
+            && mediaType != null && canRead(mediaType);
     }
 
     @Override
     public boolean canWrite(ResolvableType type, Class<?> clazz, @Nullable MediaType mediaType) {
-        return isEventList(type) && canWrite(mediaType);
+        return isEventCollection(type) && canWrite(mediaType);
     }
 
     @Override
-    public List<CloudEvent> read(ResolvableType type, HttpInputMessage input, @Nullable Map<String, Object> hints)
+    public Collection<CloudEvent> read(ResolvableType type, HttpInputMessage input, @Nullable Map<String, Object> hints)
         throws IOException {
         try {
             List<CloudEvent> events = format.deserializeBatch(input.getBody().readAllBytes());
             if (!hasSameSpecVersion(events)) {
                 throw new HttpMessageNotReadableException("Expected non-null events with the same specversion", input);
             }
-            return events;
+            return new ArrayList<>(events);
         } catch (EventDeserializationException e) {
             throw new HttpMessageNotReadableException("Invalid CloudEvents batch", e, input);
         }
     }
 
     @Override
-    protected void writeInternal(List<CloudEvent> events, ResolvableType type, HttpOutputMessage output,
+    protected void writeInternal(Collection<CloudEvent> events, ResolvableType type, HttpOutputMessage output,
                                  @Nullable Map<String, Object> hints) throws IOException {
         if (!hasSameSpecVersion(events)) {
             throw new HttpMessageNotWritableException("Expected non-null events with the same specversion");
         }
         try {
-            output.getBody().write(format.serializeBatch(events));
+            output.getBody().write(format.serializeBatch(new ArrayList<>(events)));
         } catch (EventSerializationException e) {
             throw new HttpMessageNotWritableException("Cannot serialize CloudEvents batch", e);
         }
     }
 
-    private static boolean hasSameSpecVersion(List<CloudEvent> events) {
+    private static boolean hasSameSpecVersion(Collection<CloudEvent> events) {
         SpecVersion version = null;
         for (CloudEvent event : events) {
             if (event == null || (version != null && event.getSpecVersion() != version)) {

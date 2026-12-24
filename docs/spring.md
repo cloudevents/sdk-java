@@ -93,7 +93,9 @@ public void configureMessageConverters(HttpMessageConverters.ServerBuilder build
 }
 ```
 
-Use the batch media type and declare the element type on the list.
+Use the batch media type and declare the element type on the collection.
+`List<CloudEvent>`, `Collection<CloudEvent>` and `ArrayList<CloudEvent>`
+parameters and return types are supported.
 
 ```java
 @PostMapping(path = "/batch", consumes = "application/cloudevents-batch+json",

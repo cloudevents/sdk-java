@@ -24,8 +24,11 @@ import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.mock.http.MockHttpOutputMessage;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -49,6 +52,24 @@ class CloudEventBatchHttpMessageConverterTest {
         ResolvableType strings = ResolvableType.forClassWithGenerics(List.class, String.class);
         assertThat(converter.canRead(strings, batch)).isFalse();
         assertThat(converter.canWrite(strings, List.class, batch)).isFalse();
+    }
+
+    @Test
+    void acceptsCollectionSubtypesOfCloudEvent() {
+        ResolvableType collection = ResolvableType.forClassWithGenerics(Collection.class, CloudEvent.class);
+        ResolvableType arrayList = ResolvableType.forClassWithGenerics(ArrayList.class, CloudEvent.class);
+        ResolvableType set = ResolvableType.forClassWithGenerics(Set.class, CloudEvent.class);
+        assertThat(converter.canRead(collection, batch)).isTrue();
+        assertThat(converter.canWrite(collection, Collection.class, batch)).isTrue();
+        assertThat(converter.canRead(arrayList, batch)).isTrue();
+        assertThat(converter.canWrite(arrayList, ArrayList.class, batch)).isTrue();
+        assertThat(converter.canWrite(set, Set.class, batch)).isTrue();
+        assertThat(converter.canRead(set, batch)).isFalse();
+        assertThat(converter.canRead(ResolvableType.forClass(ArrayList.class), batch)).isFalse();
+        assertThat(converter.canWrite(ResolvableType.forClass(Collection.class), Collection.class, batch)).isFalse();
+        ResolvableType stringCollection = ResolvableType.forClassWithGenerics(Collection.class, String.class);
+        assertThat(converter.canRead(stringCollection, batch)).isFalse();
+        assertThat(converter.canWrite(stringCollection, Collection.class, batch)).isFalse();
     }
 
     @Test
