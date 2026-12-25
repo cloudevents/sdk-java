@@ -18,7 +18,10 @@
 package io.cloudevents.xml;
 
 import io.cloudevents.CloudEvent;
+import io.cloudevents.CloudEventData;
+import io.cloudevents.core.data.BytesCloudEventData;
 import io.cloudevents.core.format.EventFormat;
+import io.cloudevents.rw.CloudEventDataMapper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,6 +37,8 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import static io.cloudevents.core.test.Data.*;
@@ -59,6 +64,48 @@ public class XMLFormatTest {
         assertExtension(ce, "myinteger", Integer.valueOf(42));
         assertExtension(ce, "mystring", "Greetings");
         assertExtension(ce, "myboolean", Boolean.FALSE);
+    }
+
+    @Test
+    public void deserializeAppliesDataMapper() throws IOException {
+
+        byte[] raw = TestUtils.getData("v1/text_data.xml");
+
+        AtomicReference<CloudEventData> mapperInput = new AtomicReference<>();
+        CloudEventDataMapper<BytesCloudEventData> mapper = data -> {
+            mapperInput.set(data);
+            return BytesCloudEventData.wrap("mapped".getBytes(StandardCharsets.UTF_8));
+        };
+
+        CloudEvent ce = format.deserialize(raw, mapper);
+
+        assertThat(ce).isNotNull();
+        CloudEventData originalData = mapperInput.get();
+        assertThat(originalData).isNotNull();
+        assertThat(new String(originalData.toBytes(), StandardCharsets.UTF_8)).isEqualTo("Hello World Lorena!");
+        assertThat(ce.getData()).isNotNull();
+        assertThat(new String(ce.getData().toBytes(), StandardCharsets.UTF_8)).isEqualTo("mapped");
+    }
+
+    @Test
+    public void deserializeSkipsDataMapperForUnsupportedDataType() {
+        byte[] raw = ("<event xmlns=\"http://cloudevents.io/xmlformat/V1\""
+            + " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""
+            + " xmlns:xs=\"http://www.w3.org/2001/XMLSchema\""
+            + " specversion=\"1.0\">"
+            + "<id>1</id><source>http://localhost/source</source><type>mock.test</type>"
+            + "<data xsi:type=\"xs:int\">5</data></event>").getBytes(StandardCharsets.UTF_8);
+        AtomicInteger mapperCalls = new AtomicInteger();
+        CloudEventDataMapper<BytesCloudEventData> mapper = data -> {
+            mapperCalls.incrementAndGet();
+            return BytesCloudEventData.wrap(data.toBytes());
+        };
+
+        CloudEvent ce = format.deserialize(raw, mapper);
+
+        assertThat(ce).isNotNull();
+        assertThat(ce.getData()).isNull();
+        assertThat(mapperCalls.get()).isZero();
     }
 
     private void assertExtension(CloudEvent ce, String name, Object expected) {
