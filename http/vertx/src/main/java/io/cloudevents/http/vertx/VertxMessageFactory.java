@@ -3,7 +3,9 @@ package io.cloudevents.http.vertx;
 import io.cloudevents.core.message.MessageReader;
 import io.cloudevents.core.message.MessageWriter;
 import io.cloudevents.core.message.impl.GenericStructuredMessageReader;
+import io.cloudevents.core.message.impl.HttpHeaderValues;
 import io.cloudevents.core.message.impl.MessageUtils;
+import io.cloudevents.core.v1.CloudEventV1;
 import io.cloudevents.http.vertx.impl.BinaryVertxMessageReaderImpl;
 import io.cloudevents.http.vertx.impl.CloudEventsHeaders;
 import io.cloudevents.http.vertx.impl.VertxHttpServerResponseMessageWriterImpl;
@@ -53,7 +55,7 @@ public final class VertxMessageFactory {
                     "Found a structured message using format " + format.serializedContentType() + " with null body"
                 ));
             },
-            () -> headers.get(CloudEventsHeaders.SPEC_VERSION),
+            () -> HttpHeaderValues.decode(CloudEventV1.SPECVERSION, headers.get(CloudEventsHeaders.SPEC_VERSION)),
             sv -> new BinaryVertxMessageReaderImpl(sv, headers, body)
         );
     }

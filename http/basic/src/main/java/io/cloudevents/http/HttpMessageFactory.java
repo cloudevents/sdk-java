@@ -19,7 +19,9 @@ package io.cloudevents.http;
 import io.cloudevents.core.message.MessageReader;
 import io.cloudevents.core.message.MessageWriter;
 import io.cloudevents.core.message.impl.GenericStructuredMessageReader;
+import io.cloudevents.core.message.impl.HttpHeaderValues;
 import io.cloudevents.core.message.impl.MessageUtils;
+import io.cloudevents.core.v1.CloudEventV1;
 import io.cloudevents.http.impl.CloudEventsHeaders;
 import io.cloudevents.http.impl.HttpMessageReader;
 import io.cloudevents.http.impl.HttpMessageWriter;
@@ -78,7 +80,7 @@ public final class HttpMessageFactory {
         return MessageUtils.parseStructuredOrBinaryMessage(
             contentType::get,
             format -> new GenericStructuredMessageReader(format, body),
-            specVersion::get,
+            () -> HttpHeaderValues.decode(CloudEventV1.SPECVERSION, specVersion.get()),
             sv -> new HttpMessageReader(sv, forEachHeader, body)
         );
     }
