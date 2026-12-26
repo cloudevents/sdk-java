@@ -22,7 +22,12 @@ For Maven-based projects, use the following dependency:
 </dependency>
 ```
 
-No further configuration is required to use the module.
+If a framework BOM manages `protobuf-java`, check that it selects a
+[compatible runtime](https://protobuf.dev/support/cross-version-runtime-guarantee/).
+A runtime older than the code generator used by `cloudevents-protobuf` can
+fail when loading the generated classes. Align the Protobuf BOM with the
+version in the [module POM](https://github.com/cloudevents/sdk-java/blob/main/formats/protobuf/pom.xml)
+for your SDK release.
 
 ## Using the Protobuf Event Format
 
@@ -72,7 +77,9 @@ List<CloudEvent> events = format.deserializeBatch(batch);
 
 The `CloudEventBatch` message preserves event order. Events may have different
 sources and payloads, but must share a `specversion`. An invalid event fails
-the whole batch. An empty batch encodes to zero bytes.
+the whole batch. An empty batch encodes to zero bytes. If an HTTP framework
+treats a zero-length body as missing, make the request body optional and
+map an absent body to an empty list when the batch media type is present.
 
 ## Passing Protobuf messages as CloudEvent data.
 
