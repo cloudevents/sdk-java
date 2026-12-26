@@ -78,9 +78,9 @@ byte[] batch = format.serializeBatch(List.of(event));
 List<CloudEvent> events = format.deserializeBatch(batch);
 ```
 
-Events retain their order. If any element is invalid, deserialization fails
-for the whole batch. A configured `JsonFormat` also exposes these methods
-and applies its options to each event.
+Events retain their order and must all have the same `specversion`. An
+invalid event fails the whole batch. A configured `JsonFormat` also exposes
+these methods and applies its options to each event.
 
 These batch APIs require version 5.2.0 or later. The dependency example above
 pins the latest published release; update its version when using batches.
