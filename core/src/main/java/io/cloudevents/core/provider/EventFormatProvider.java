@@ -22,7 +22,6 @@ import java.util.Locale;
 import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.stream.StreamSupport;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -32,7 +31,8 @@ import io.cloudevents.lang.Nullable;
 
 /**
  * Singleton holding the discovered {@link EventFormat} implementations through
- * {@link ServiceLoader}.
+ * {@link ServiceLoader}. If the thread context class loader finds no formats
+ * during initialization, discovery falls back to the loader of {@link EventFormat}.
  * <p>
  * You can resolve an event format using
  * {@code EventFormatProvider.getInstance().resolveFormat(contentType)}.
@@ -59,8 +59,7 @@ public final class EventFormatProvider {
 	private EventFormatProvider() {
 		this.formats = new HashMap<>();
 
-		StreamSupport.stream(ServiceLoader.load(EventFormat.class).spliterator(), false)
-				.forEach(this::registerFormat);
+		ServiceDiscovery.load(EventFormat.class).forEach(this::registerFormat);
 	}
 
 	/**

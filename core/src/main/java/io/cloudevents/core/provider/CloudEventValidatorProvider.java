@@ -21,10 +21,11 @@ import io.cloudevents.core.validator.CloudEventValidator;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.ServiceLoader;
 
 /**
- * CloudEventValidatorProvider is a singleton class which loads and access CE Validator service providers on behalf of service clients.
+ * Discovers validators once and reuses them for subsequent events.
+ * If the thread context class loader finds no validators, discovery falls
+ * back to the loader of {@link CloudEventValidator}.
  */
 public class CloudEventValidatorProvider {
 
@@ -33,11 +34,8 @@ public class CloudEventValidatorProvider {
     private final Collection<CloudEventValidator> validators;
 
     private CloudEventValidatorProvider() {
-        final ServiceLoader<CloudEventValidator> loader = ServiceLoader.load(CloudEventValidator.class);
         this.validators = new ArrayList<>(2);
-        for (CloudEventValidator cloudEventValidator : loader) {
-            validators.add(cloudEventValidator);
-        }
+        ServiceDiscovery.load(CloudEventValidator.class).forEach(validators::add);
     }
 
     public static CloudEventValidatorProvider getInstance() {
