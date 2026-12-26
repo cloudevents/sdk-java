@@ -176,16 +176,20 @@ Use the `ByteArrayDeserializer` for the values, since the default `StringDeseria
 
 ### Spring AMQP
 
-`io.cloudevents.spring.amqp.CloudEventMessageConverter` maps CloudEvents to Spring AMQP `Message` instances. Add `spring-amqp` or `spring-rabbit` to the application, then register the converter:
+Use `cloudevents-spring` 5.2.0 or later for Spring AMQP support. Add `spring-amqp` or `spring-rabbit` to the application and register the converter.
 
 ```java
+import io.cloudevents.spring.amqp.CloudEventMessageConverter;
+
 @Bean
 public CloudEventMessageConverter cloudEventMessageConverter() {
     return new CloudEventMessageConverter();
 }
 ```
 
-Binary messages use the AMQP `content-type` property and `cloudEvents:` application properties. The reader also accepts the `cloudEvents_` prefix. Structured messages are detected from a registered CloudEvents content type such as `application/cloudevents+json`. Writes keep unrelated message properties such as the correlation id and do not modify the caller's `MessageProperties`.
+The converter writes binary messages using the AMQP `content-type` property and `cloudEvents:` application properties. It keeps unrelated properties such as the correlation ID and leaves the caller's `MessageProperties` unchanged.
+
+The reader accepts both `cloudEvents:` and `cloudEvents_` headers and converts native `Date` values to UTC timestamps. It treats Spring AMQP's default `application/octet-stream` content type as unset. A registered CloudEvents content type such as `application/cloudevents+json` selects structured decoding.
 
 ### Generic Encoder and Decoder
 

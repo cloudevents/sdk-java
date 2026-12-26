@@ -29,6 +29,9 @@ import org.springframework.amqp.support.converter.MessageConversionException;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Date;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -160,6 +163,25 @@ class CloudEventMessageConverterTests {
 		assertThat(event.getData().toBytes()).containsExactly(0, -1);
 		assertThat(event.getExtensionNames()).containsExactly("region");
 		assertThat(event.getExtension("region")).isEqualTo("eu");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"cloudEvents_", "cloudEvents:"})
+	void readsNativeTimestampHeaders(String prefix) {
+		Instant time = Instant.parse("2025-01-02T03:04:05.678Z");
+		Message message = MessageBuilder.withBody(new byte[0])
+			.setHeader(prefix + "specversion", "1.0")
+			.setHeader(prefix + "id", "1")
+			.setHeader(prefix + "source", "/amqp")
+			.setHeader(prefix + "type", "example")
+			.setHeader(prefix + "time", Date.from(time))
+			.setHeader(prefix + "expires", Date.from(Instant.EPOCH))
+			.build();
+
+		CloudEvent event = converter.fromMessage(message);
+
+		assertThat(event.getTime()).isEqualTo(time.atOffset(ZoneOffset.UTC));
+		assertThat(event.getExtension("expires")).isEqualTo("1970-01-01T00:00:00Z");
 	}
 
 	@Test

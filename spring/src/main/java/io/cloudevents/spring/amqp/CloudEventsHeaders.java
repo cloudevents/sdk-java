@@ -17,9 +17,12 @@
 package io.cloudevents.spring.amqp;
 
 import io.cloudevents.rw.CloudEventRWException;
+import io.cloudevents.types.Time;
 import org.springframework.amqp.core.MessageProperties;
 
 import java.nio.charset.StandardCharsets;
+import java.time.ZoneOffset;
+import java.util.Date;
 
 /**
  * AMQP application property names may use either CloudEvents prefix.
@@ -52,6 +55,9 @@ final class CloudEventsHeaders {
 	}
 
 	static String asString(Object value) {
+		if (value instanceof Date timestamp) {
+			return Time.writeTime(timestamp.toInstant().atOffset(ZoneOffset.UTC));
+		}
 		if (value instanceof byte[] bytes) {
 			return new String(bytes, StandardCharsets.UTF_8);
 		}
