@@ -49,6 +49,8 @@ class CloudEventBatchHttpMessageConverterTest {
         assertThat(converter.canRead(CloudEvent.class, batch)).isFalse();
         assertThat(converter.canRead(List.class, batch)).isFalse();
         assertThat(converter.canWrite(List.class, batch)).isFalse();
+        ResolvableType iterable = ResolvableType.forClassWithGenerics(Iterable.class, CloudEvent.class);
+        assertThat(converter.canWrite(iterable, Iterable.class, batch)).isFalse();
         ResolvableType strings = ResolvableType.forClassWithGenerics(List.class, String.class);
         assertThat(converter.canRead(strings, batch)).isFalse();
         assertThat(converter.canWrite(strings, List.class, batch)).isFalse();
@@ -70,6 +72,23 @@ class CloudEventBatchHttpMessageConverterTest {
         ResolvableType stringCollection = ResolvableType.forClassWithGenerics(Collection.class, String.class);
         assertThat(converter.canRead(stringCollection, batch)).isFalse();
         assertThat(converter.canWrite(stringCollection, Collection.class, batch)).isFalse();
+    }
+
+    @Test
+    void writesCollectionsWithAnInheritedCloudEventElementType() {
+        class EventBatch extends ArrayList<CloudEvent> {}
+
+        ResolvableType type = ResolvableType.forClass(EventBatch.class);
+        assertThat(converter.canWrite(type, EventBatch.class, batch)).isTrue();
+        assertThat(converter.canRead(type, batch)).isFalse();
+    }
+
+    @Test
+    void ignoresUnrelatedGenericArgumentsOnCollectionSubclasses() {
+        class Labels<T> extends ArrayList<String> {}
+
+        ResolvableType type = ResolvableType.forClassWithGenerics(Labels.class, CloudEvent.class);
+        assertThat(converter.canWrite(type, Labels.class, batch)).isFalse();
     }
 
     @Test

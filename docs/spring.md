@@ -81,6 +81,9 @@ public ResponseEntity<Foo> echo(@RequestBody Foo foo, @RequestHeader HttpHeaders
 
 #### Receiving and returning batches
 
+Use version 5.2.0 or later of `cloudevents-spring` and the matching JSON
+format module for batch support. The 5.1.0 dependency above covers single events.
+
 For Spring MVC, register a batch converter alongside the single-event converter
 before general-purpose JSON converters. Supply the `JsonFormat` from either
 `cloudevents-json-jackson` or `cloudevents-json-jackson3`.

@@ -55,8 +55,7 @@ public final class CloudEventBatchHttpMessageConverter extends AbstractSmartHttp
     }
 
     private static boolean isEventCollection(ResolvableType type) {
-        Class<?> raw = type.resolve();
-        return raw != null && Collection.class.isAssignableFrom(raw) && type.resolveGeneric(0) == CloudEvent.class;
+        return type.asCollection().resolveGeneric(0) == CloudEvent.class;
     }
 
     @Override

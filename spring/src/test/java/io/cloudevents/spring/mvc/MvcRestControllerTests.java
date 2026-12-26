@@ -176,7 +176,7 @@ class MvcRestControllerTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"batch/echo", "batch/echo/collection", "batch/echo/array-list"})
+    @ValueSource(strings = {"batch/echo", "batch/echo/collection", "batch/echo/array-list", "batch/echo/subclass"})
     void echoesBatchFromCollectionTypes(String uri) {
         String batch = """
             [{"specversion":"1.0","id":"b","type":"test","source":"/test","data":42},
@@ -257,6 +257,17 @@ class MvcRestControllerTests {
         @PostMapping("/batch/echo/array-list")
         public ArrayList<CloudEvent> echoBatchArrayList(@RequestBody ArrayList<CloudEvent> events) {
             return events;
+        }
+
+        @PostMapping("/batch/echo/subclass")
+        public EventBatch echoBatchSubclass(@RequestBody List<CloudEvent> events) {
+            return new EventBatch(events);
+        }
+
+        static class EventBatch extends ArrayList<CloudEvent> {
+            EventBatch(List<CloudEvent> events) {
+                super(events);
+            }
         }
 
         private static String ids(Collection<CloudEvent> events) {
