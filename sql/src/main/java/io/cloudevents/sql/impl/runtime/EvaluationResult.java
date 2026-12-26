@@ -5,8 +5,6 @@ import io.cloudevents.sql.Result;
 import io.cloudevents.sql.Type;
 
 import java.util.*;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public class EvaluationResult implements Result {
 
@@ -21,11 +19,25 @@ public class EvaluationResult implements Result {
     }
 
     public EvaluationResult(Object value, EvaluationException exception, EvaluationResult left, EvaluationResult right) {
-        this.exceptions = Stream.concat(Stream.of(left, right).filter(Objects::nonNull).map(r -> r.exceptions).flatMap(Collection::stream), Stream.of(exception))
-            .filter(Objects::nonNull)
-            .collect(Collectors.toList());
+        this.exceptions = new ArrayList<>();
+        appendCauses(left);
+        appendCauses(right);
+        if (exception != null) {
+            this.exceptions.add(exception);
+        }
         this.latestException = exception;
         this.value = value;
+    }
+
+    private void appendCauses(EvaluationResult operand) {
+        if (operand == null || operand.exceptions.isEmpty()) {
+            return;
+        }
+        for (EvaluationException cause : operand.exceptions) {
+            if (cause != null) {
+                this.exceptions.add(cause);
+            }
+        }
     }
 
     public EvaluationResult(Object value, EvaluationException exception) {
