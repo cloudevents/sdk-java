@@ -20,25 +20,31 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import io.cloudevents.CloudEvent;
 import io.cloudevents.CloudEventData;
 import io.cloudevents.core.builder.CloudEventBuilder;
+import io.cloudevents.core.format.BatchEventFormat;
 import io.cloudevents.core.format.EventDeserializationException;
-import io.cloudevents.core.format.EventFormat;
 import io.cloudevents.core.format.EventSerializationException;
 import io.cloudevents.rw.CloudEventDataMapper;
+import io.cloudevents.v1.proto.CloudEventBatch;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * An implemmentation of {@link EventFormat} for <a href="github.com/cloudevents/spec/blob/v1.0.1/protobuf-format">the protobuf format</a>.
- * This format is resolvable with {@link io.cloudevents.core.provider.EventFormatProvider} using the content type {@link #PROTO_CONTENT_TYPE}.
- * The data payload in the CloudEvent can also be a protobuf; in this case, you must wrap the data in {@link com.google.protobuf.Any} and set the
- * "datacontenttype" to {@link #PROTO_DATA_CONTENT_TYPE}.
- * <p>
- * This {@link EventFormat} only works for {@link io.cloudevents.SpecVersion#V1}, as that was the first version the protobuf format was defined for.
+ * The <a href="https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/formats/protobuf-format.md">Protobuf format</a>
+ * for single events and batches. Resolve these with {@link io.cloudevents.core.provider.EventFormatProvider}
+ * using {@link #PROTO_CONTENT_TYPE} and {@link #BATCH_CONTENT_TYPE}, respectively.
+ * Use {@link ProtoCloudEventData#wrap} to carry a Protobuf message as event data.
  */
-public class ProtobufFormat implements EventFormat {
+public class ProtobufFormat implements BatchEventFormat {
 
     /**
      * The content type for transports sending cloudevents in the protocol buffer format.
      */
     public static final String PROTO_CONTENT_TYPE = "application/cloudevents+protobuf";
+    /**
+     * The content type for a Protobuf {@link CloudEventBatch}.
+     */
+    public static final String BATCH_CONTENT_TYPE = "application/cloudevents-batch+protobuf";
     /**
      * The content type to set for the "datacontenttype" attribute if the data is stored in protocol buffer format.
      * Note that if this content type is used, the stored data must be wrapped in {@link com.google.protobuf.Any} as specified by the protobuf format spec.
@@ -72,4 +78,53 @@ public class ProtobufFormat implements EventFormat {
         return PROTO_CONTENT_TYPE;
     }
 
+    @Override
+    public String batchContentType() {
+        return BATCH_CONTENT_TYPE;
+    }
+
+    @Override
+    public byte[] serializeBatch(List<CloudEvent> events) {
+        if (!BatchEventFormat.hasSameSpecVersion(events)) {
+            throw new EventSerializationException(
+                new IllegalArgumentException("Expected non-null CloudEvents with the same specversion"));
+        }
+        try {
+            CloudEventBatch.Builder batch = CloudEventBatch.newBuilder();
+            for (CloudEvent event : events) {
+                io.cloudevents.v1.proto.CloudEvent proto = ProtoSerializer.toProto(event);
+                checkRequiredAttributes(proto);
+                batch.addEvents(proto);
+            }
+            return batch.build().toByteArray();
+        } catch (InvalidProtocolBufferException | RuntimeException e) {
+            throw new EventSerializationException(e);
+        }
+    }
+
+    @Override
+    public List<CloudEvent> deserializeBatch(byte[] bytes) {
+        try {
+            CloudEventBatch batch = CloudEventBatch.parseFrom(bytes);
+            List<CloudEvent> events = new ArrayList<>(batch.getEventsCount());
+            for (io.cloudevents.v1.proto.CloudEvent proto : batch.getEventsList()) {
+                checkRequiredAttributes(proto);
+                events.add(new ProtoDeserializer(proto).read(CloudEventBuilder::fromSpecVersion));
+            }
+            if (!BatchEventFormat.hasSameSpecVersion(events)) {
+                throw new IllegalArgumentException("Expected CloudEvents with the same specversion");
+            }
+            return events;
+        } catch (InvalidProtocolBufferException | RuntimeException e) {
+            throw new EventDeserializationException(e);
+        }
+    }
+
+    private static void checkRequiredAttributes(io.cloudevents.v1.proto.CloudEvent event) {
+        // Proto3 returns empty strings for omitted scalar fields.
+        if (event.getId().isEmpty() || event.getSource().isEmpty() || event.getType().isEmpty()
+            || event.getSpecVersion().isEmpty()) {
+            throw new IllegalArgumentException("Each CloudEvent requires id, source, type and specversion");
+        }
+    }
 }
