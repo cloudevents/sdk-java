@@ -16,7 +16,6 @@
 package io.cloudevents.spring.mvc;
 
 import io.cloudevents.CloudEvent;
-import io.cloudevents.SpecVersion;
 import io.cloudevents.core.format.BatchEventFormat;
 import io.cloudevents.core.format.EventDeserializationException;
 import io.cloudevents.core.format.EventSerializationException;
@@ -75,7 +74,7 @@ public final class CloudEventBatchHttpMessageConverter extends AbstractSmartHttp
         throws IOException {
         try {
             List<CloudEvent> events = format.deserializeBatch(input.getBody().readAllBytes());
-            if (!hasSameSpecVersion(events)) {
+            if (!BatchEventFormat.hasSameSpecVersion(events)) {
                 throw new HttpMessageNotReadableException("Expected non-null events with the same specversion", input);
             }
             return new ArrayList<>(events);
@@ -87,7 +86,7 @@ public final class CloudEventBatchHttpMessageConverter extends AbstractSmartHttp
     @Override
     protected void writeInternal(Collection<CloudEvent> events, ResolvableType type, HttpOutputMessage output,
                                  @Nullable Map<String, Object> hints) throws IOException {
-        if (!hasSameSpecVersion(events)) {
+        if (!BatchEventFormat.hasSameSpecVersion(events)) {
             throw new HttpMessageNotWritableException("Expected non-null events with the same specversion");
         }
         try {
@@ -95,16 +94,5 @@ public final class CloudEventBatchHttpMessageConverter extends AbstractSmartHttp
         } catch (EventSerializationException e) {
             throw new HttpMessageNotWritableException("Cannot serialize CloudEvents batch", e);
         }
-    }
-
-    private static boolean hasSameSpecVersion(Collection<CloudEvent> events) {
-        SpecVersion version = null;
-        for (CloudEvent event : events) {
-            if (event == null || (version != null && event.getSpecVersion() != version)) {
-                return false;
-            }
-            version = event.getSpecVersion();
-        }
-        return true;
     }
 }
