@@ -58,6 +58,17 @@ public final class CloudEventBatchHttpMessageConverter extends AbstractSmartHttp
     }
 
     @Override
+    public List<MediaType> getSupportedMediaTypes(Class<?> clazz) {
+        // MVC checks canWrite with the declared type, then asks for media types
+        // using only the runtime class, which may have lost its element type.
+        if (!Collection.class.isAssignableFrom(clazz)) {
+            return List.of();
+        }
+        Class<?> element = ResolvableType.forClass(clazz).asCollection().resolveGeneric(0);
+        return element == null || element == CloudEvent.class ? getSupportedMediaTypes() : List.of();
+    }
+
+    @Override
     public boolean canRead(ResolvableType type, @Nullable MediaType mediaType) {
         Class<?> raw = type.resolve();
         return raw != null && raw.isAssignableFrom(ArrayList.class) && isEventCollection(type)

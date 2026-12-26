@@ -57,6 +57,14 @@ class CloudEventBatchHttpMessageConverterTest {
     }
 
     @Test
+    void advertisesTheBatchMediaTypeAfterMvcErasesTheElementType() {
+        assertThat(converter.canWrite(events, ArrayList.class, null)).isTrue();
+        assertThat(converter.getSupportedMediaTypes(ArrayList.class)).containsExactly(batch);
+        assertThat(converter.getSupportedMediaTypes(String.class)).isEmpty();
+        assertThat(converter.canWrite(ArrayList.class, batch)).isFalse();
+    }
+
+    @Test
     void acceptsCollectionSubtypesOfCloudEvent() {
         ResolvableType collection = ResolvableType.forClassWithGenerics(Collection.class, CloudEvent.class);
         ResolvableType arrayList = ResolvableType.forClassWithGenerics(ArrayList.class, CloudEvent.class);
@@ -80,6 +88,7 @@ class CloudEventBatchHttpMessageConverterTest {
 
         ResolvableType type = ResolvableType.forClass(EventBatch.class);
         assertThat(converter.canWrite(type, EventBatch.class, batch)).isTrue();
+        assertThat(converter.getSupportedMediaTypes(EventBatch.class)).containsExactly(batch);
         assertThat(converter.canRead(type, batch)).isFalse();
     }
 
@@ -89,6 +98,7 @@ class CloudEventBatchHttpMessageConverterTest {
 
         ResolvableType type = ResolvableType.forClassWithGenerics(Labels.class, CloudEvent.class);
         assertThat(converter.canWrite(type, Labels.class, batch)).isFalse();
+        assertThat(converter.getSupportedMediaTypes(Labels.class)).isEmpty();
     }
 
     @Test
