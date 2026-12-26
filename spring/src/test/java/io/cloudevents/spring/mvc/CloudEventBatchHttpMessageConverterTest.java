@@ -21,9 +21,13 @@ import io.cloudevents.jackson.JsonFormat;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.ResolvableType;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.GenericHttpMessageConverter;
 import org.springframework.http.converter.HttpMessageNotWritableException;
+import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.mock.http.MockHttpOutputMessage;
 
+import java.io.IOException;
+import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -54,6 +58,47 @@ class CloudEventBatchHttpMessageConverterTest {
         ResolvableType strings = ResolvableType.forClassWithGenerics(List.class, String.class);
         assertThat(converter.canRead(strings, batch)).isFalse();
         assertThat(converter.canWrite(strings, List.class, batch)).isFalse();
+    }
+
+    @Test
+    void roundTripsTypedBatchesThroughTheGenericConverterContract() throws IOException {
+        GenericHttpMessageConverter<Collection<CloudEvent>> generic = converter;
+        List<CloudEvent> body = List.of(Data.V1_MIN);
+        Type type = events.getType();
+        assertThat(generic.canWrite(type, body.getClass(), batch)).isTrue();
+        assertThat(generic.canRead(type, null, batch)).isTrue();
+
+        MockHttpOutputMessage output = new MockHttpOutputMessage();
+        generic.write(body, type, batch, output);
+        assertThat(output.getHeaders().getContentType()).isEqualTo(batch);
+        assertThat(output.getBodyAsBytes()).isEqualTo(new JsonFormat().serializeBatch(body));
+        MockHttpInputMessage input = new MockHttpInputMessage(output.getBodyAsBytes());
+        assertThat(generic.read(type, null, input)).containsExactlyElementsOf(body);
+    }
+
+    @Test
+    void ignoresErasedAndUnrelatedClientCollections() {
+        GenericHttpMessageConverter<Collection<CloudEvent>> generic = converter;
+        Type strings = ResolvableType.forClassWithGenerics(List.class, String.class).getType();
+        assertThat(generic.canWrite(null, ArrayList.class, batch)).isFalse();
+        assertThat(generic.canRead(List.class, null, batch)).isFalse();
+        assertThat(generic.canWrite(strings, ArrayList.class, batch)).isFalse();
+        assertThat(generic.canRead(strings, null, batch)).isFalse();
+        assertThat(generic.canWrite(events.getType(), ArrayList.class, MediaType.APPLICATION_JSON)).isFalse();
+    }
+
+    @Test
+    void resolvesTheElementTypeAgainstTheDeclaringContext() throws NoSuchFieldException {
+        class Base<T> {
+            List<T> body;
+        }
+        class EventRequest extends Base<CloudEvent> {}
+        class StringRequest extends Base<String> {}
+
+        Type type = Base.class.getDeclaredField("body").getGenericType();
+        assertThat(converter.canRead(type, EventRequest.class, batch)).isTrue();
+        assertThat(converter.canRead(type, StringRequest.class, batch)).isFalse();
+        assertThat(converter.canRead(type, null, batch)).isFalse();
     }
 
     @Test

@@ -20,15 +20,18 @@ import io.cloudevents.core.format.BatchEventFormat;
 import io.cloudevents.core.format.EventDeserializationException;
 import io.cloudevents.core.format.EventSerializationException;
 import org.jspecify.annotations.Nullable;
+import org.springframework.core.GenericTypeResolver;
 import org.springframework.core.ResolvableType;
 import org.springframework.http.HttpInputMessage;
 import org.springframework.http.HttpOutputMessage;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.AbstractSmartHttpMessageConverter;
+import org.springframework.http.converter.GenericHttpMessageConverter;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.converter.HttpMessageNotWritableException;
 
 import java.io.IOException;
+import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -41,7 +44,8 @@ import java.util.Map;
  * declared parameter type must be able to accept one.
  * Register before general-purpose JSON converters.
  */
-public final class CloudEventBatchHttpMessageConverter extends AbstractSmartHttpMessageConverter<Collection<CloudEvent>> {
+public final class CloudEventBatchHttpMessageConverter extends AbstractSmartHttpMessageConverter<Collection<CloudEvent>>
+    implements GenericHttpMessageConverter<Collection<CloudEvent>> {
 
     private final BatchEventFormat format;
 
@@ -66,6 +70,34 @@ public final class CloudEventBatchHttpMessageConverter extends AbstractSmartHttp
         }
         Class<?> element = ResolvableType.forClass(clazz).asCollection().resolveGeneric(0);
         return element == null || element == CloudEvent.class ? getSupportedMediaTypes() : List.of();
+    }
+
+    // Clients such as Spring Cloud OpenFeign pass the declared element type only
+    // to GenericHttpMessageConverter. Keep type checks and I/O on the same path as MVC.
+    @Override
+    public boolean canRead(Type type, @Nullable Class<?> contextClass, @Nullable MediaType mediaType) {
+        return canRead(resolveType(type, contextClass), mediaType);
+    }
+
+    @Override
+    public Collection<CloudEvent> read(Type type, @Nullable Class<?> contextClass, HttpInputMessage input)
+        throws IOException {
+        return read(resolveType(type, contextClass), input, null);
+    }
+
+    private static ResolvableType resolveType(Type type, @Nullable Class<?> contextClass) {
+        return ResolvableType.forType(contextClass == null ? type : GenericTypeResolver.resolveType(type, contextClass));
+    }
+
+    @Override
+    public boolean canWrite(@Nullable Type type, Class<?> clazz, @Nullable MediaType mediaType) {
+        return canWrite(ResolvableType.forType(type != null ? type : clazz), clazz, mediaType);
+    }
+
+    @Override
+    public void write(Collection<CloudEvent> events, @Nullable Type type, @Nullable MediaType mediaType,
+                      HttpOutputMessage output) throws IOException {
+        write(events, ResolvableType.forType(type != null ? type : events.getClass()), mediaType, output, null);
     }
 
     @Override

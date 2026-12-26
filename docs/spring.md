@@ -111,6 +111,44 @@ public List<CloudEvent> echoBatch(@RequestBody List<CloudEvent> events) {
 An empty array is valid. All events in an HTTP batch must use the same
 `specversion`. A malformed batch or a mix of versions results in HTTP 400.
 
+#### Sending batches with Spring Cloud OpenFeign
+
+Spring Cloud OpenFeign uses its own list of message converters. Add the batch
+converter before the general JSON converter in the Feign client configuration.
+Declare `List<CloudEvent>` on both sides and use the batch media type for the
+request and response. All event attributes travel in the JSON array.
+
+```java
+import io.cloudevents.CloudEvent;
+import io.cloudevents.jackson.JsonFormat;
+import io.cloudevents.spring.mvc.CloudEventBatchHttpMessageConverter;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.cloud.openfeign.support.HttpMessageConverterCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
+import java.util.List;
+
+@FeignClient(name = "events", url = "${events.url}", configuration = EventsClient.BatchConfig.class)
+public interface EventsClient {
+    @PostMapping(path = "/batch", consumes = "application/cloudevents-batch+json",
+        produces = "application/cloudevents-batch+json")
+    List<CloudEvent> echoBatch(@RequestBody List<CloudEvent> events);
+
+    class BatchConfig {
+        @Bean
+        HttpMessageConverterCustomizer cloudEventBatches() {
+            return converters -> converters.add(0, new CloudEventBatchHttpMessageConverter(new JsonFormat()));
+        }
+    }
+}
+```
+
+Enable Feign clients with `@EnableFeignClients` and set `events.url` to the
+base URL of the MVC service above. This example uses Spring Cloud OpenFeign
+5.1 and Jackson 2. For Jackson 3, import `io.cloudevents.jackson3.JsonFormat`.
+
 ### Spring Webflux
 
 If you are using Spring Webflux instead of Spring MVC you can use the same patterns, but the configuration is different.
