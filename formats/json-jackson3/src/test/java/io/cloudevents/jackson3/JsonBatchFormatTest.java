@@ -93,6 +93,26 @@ class JsonBatchFormatTest {
     }
 
     @Test
+    void roundTripsEventsWithTheSameOlderSpecVersion() {
+        List<CloudEvent> events = List.of(Data.V03_MIN, Data.V03_WITH_TEXT_DATA);
+        assertThat(format.deserializeBatch(format.serializeBatch(events))).containsExactlyElementsOf(events);
+    }
+
+    @Test
+    void rejectsMixedSpecVersionsOnWrite() {
+        assertThatThrownBy(() -> format.serializeBatch(List.of(Data.V1_MIN, Data.V03_MIN)))
+            .isInstanceOf(EventSerializationException.class);
+    }
+
+    @Test
+    void rejectsMixedSpecVersionsOnRead() {
+        String json = "[" + new String(format.serialize(Data.V03_MIN), UTF_8) + ","
+            + new String(format.serialize(Data.V1_MIN), UTF_8) + "]";
+        assertThatThrownBy(() -> format.deserializeBatch(json.getBytes(UTF_8)))
+            .isInstanceOf(EventDeserializationException.class);
+    }
+
+    @Test
     void rejectsNullElementsOnWrite() {
         assertThatThrownBy(() -> format.serializeBatch(Arrays.asList(Data.V1_MIN, null)))
             .isInstanceOf(EventSerializationException.class);

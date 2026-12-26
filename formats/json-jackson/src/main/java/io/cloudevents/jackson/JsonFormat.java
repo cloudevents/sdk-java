@@ -32,7 +32,6 @@ import io.cloudevents.rw.CloudEventRWException;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
@@ -190,8 +189,9 @@ public final class JsonFormat implements BatchEventFormat {
 
     @Override
     public byte[] serializeBatch(List<CloudEvent> events) {
-        if (events == null || events.stream().anyMatch(Objects::isNull)) {
-            throw new EventSerializationException(new IllegalArgumentException("Expected a list of non-null CloudEvents"));
+        if (!BatchEventFormat.hasSameSpecVersion(events)) {
+            throw new EventSerializationException(
+                new IllegalArgumentException("Expected non-null CloudEvents with the same specversion"));
         }
         try {
             return mapper.writeValueAsBytes(events);
@@ -206,8 +206,9 @@ public final class JsonFormat implements BatchEventFormat {
             List<CloudEvent> events = mapper.readerForListOf(CloudEvent.class)
                 .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
                 .readValue(bytes);
-            if (events == null || events.stream().anyMatch(Objects::isNull)) {
-                throw new EventDeserializationException(new IllegalArgumentException("Expected an array of non-null CloudEvents"));
+            if (!BatchEventFormat.hasSameSpecVersion(events)) {
+                throw new EventDeserializationException(
+                    new IllegalArgumentException("Expected non-null CloudEvents with the same specversion"));
             }
             return events;
         } catch (IOException e) {

@@ -18,16 +18,42 @@
 package io.cloudevents.core.format;
 
 import io.cloudevents.CloudEvent;
+import io.cloudevents.SpecVersion;
+import io.cloudevents.lang.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.Collection;
 import java.util.List;
 
 /**
  * An event format that also supports batches. Batch messages have their own
  * media type and never use the single-event serialization methods.
+ * All events in a <a href="https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md#message">batch</a>
+ * must have the same {@code specversion}.
  */
 @ParametersAreNonnullByDefault
 public interface BatchEventFormat extends EventFormat {
+
+    /**
+     * Check the version constraint shared by all batch formats and bindings.
+     *
+     * @param events the events to check
+     * @return true for an empty collection or non-null events with a common spec version
+     */
+    static boolean hasSameSpecVersion(@Nullable Collection<? extends CloudEvent> events) {
+        if (events == null) {
+            return false;
+        }
+        SpecVersion version = null;
+        for (CloudEvent event : events) {
+            SpecVersion current = event == null ? null : event.getSpecVersion();
+            if (current == null || (version != null && current != version)) {
+                return false;
+            }
+            version = current;
+        }
+        return true;
+    }
 
     /**
      * @return the media type for batches of events
