@@ -82,5 +82,11 @@ public class DistributedTracingExtensionTest {
 
         assertThat(extension.getTraceparent()).isEqualTo("new");
         assertThat(extension.getTracestate()).isNull();
+
+        CloudEvent rebuilt = CloudEventBuilder.from(event)
+            .withoutExtension(DistributedTracingExtension.TRACEPARENT)
+            .withExtension(extension)
+            .build();
+        assertThat(rebuilt).isEqualTo(event);
     }
 }
