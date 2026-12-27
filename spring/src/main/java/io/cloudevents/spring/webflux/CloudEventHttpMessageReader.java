@@ -16,6 +16,7 @@
 package io.cloudevents.spring.webflux;
 
 import io.cloudevents.CloudEvent;
+import io.cloudevents.core.message.Encoding;
 import io.cloudevents.core.message.MessageReader;
 import io.cloudevents.spring.http.CloudEventHttpUtils;
 import io.cloudevents.spring.http.CloudEventsHeaders;
@@ -32,7 +33,6 @@ import reactor.core.publisher.Mono;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -71,25 +71,17 @@ public class CloudEventHttpMessageReader implements HttpMessageReader<CloudEvent
 			catch (Exception e) {
 				throw new IllegalArgumentException(e);
 			}
-		}).defaultIfEmpty(new byte[0]);
-		return body.filter(bytes -> bytes.length > 0 || hasCloudEventHeaders(headers))
-			.map(bytes -> CloudEventHttpUtils.toReader(headers, () -> bytes)).map(MessageReader::toEvent);
-	}
-
-	/**
-	 * A body publisher that completes without emitting a buffer still carries a binary
-	 * (header-only) CloudEvent when the CloudEvent headers are present. Requests without any
-	 * CloudEvent header keep completing empty, as they did before an empty body was mapped.
-	 * @param headers the HTTP request headers
-	 * @return true when the headers describe a structured or binary CloudEvent
-	 */
-	private static boolean hasCloudEventHeaders(HttpHeaders headers) {
-		if (headers.getFirst(CloudEventsHeaders.SPEC_VERSION) != null) {
-			return true;
-		}
-		MediaType contentType = headers.getContentType();
-		return contentType != null && "application".equalsIgnoreCase(contentType.getType())
-				&& contentType.getSubtype().toLowerCase(Locale.ROOT).startsWith("cloudevents");
+		});
+		return body.map(bytes -> CloudEventHttpUtils.toReader(headers, () -> bytes))
+				.switchIfEmpty(Mono.defer(() -> {
+					// A binary event can be carried entirely in the headers.
+					if (headers.getFirst(CloudEventsHeaders.SPEC_VERSION) == null) {
+						return Mono.empty();
+					}
+					MessageReader reader = CloudEventHttpUtils.toReader(headers, () -> null);
+					return reader.getEncoding() == Encoding.BINARY ? Mono.just(reader) : Mono.empty();
+				}))
+				.map(MessageReader::toEvent);
 	}
 
 }

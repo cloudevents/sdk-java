@@ -16,7 +16,10 @@
 package io.cloudevents.spring.webflux;
 
 import io.cloudevents.CloudEvent;
+import io.cloudevents.rw.CloudEventRWException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.ResolvableType;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.core.io.buffer.DefaultDataBufferFactory;
@@ -28,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tests for {@link CloudEventHttpMessageReader}.
@@ -40,30 +44,30 @@ class CloudEventHttpMessageReaderTests {
 
     private final CloudEventHttpMessageReader reader = new CloudEventHttpMessageReader();
 
-    @Test
-    void readMonoReadsBinaryEventWithEmptyBodyPublisher() {
-        var request = MockServerHttpRequest.post("/events")
-                .header("ce-specversion", "1.0")
+    private static MockServerHttpRequest.BodyBuilder binaryRequest() {
+        return MockServerHttpRequest.post("/events")
+                .header("Ce-Specversion", "1.0")
                 .header("ce-id", "42")
                 .header("ce-source", "urn:example:source")
                 .header("ce-type", "example.created")
-                .body(Flux.empty());
+                .header("ce-region", "west");
+    }
+
+    @Test
+    void readMonoReadsBinaryEventWithEmptyBodyPublisher() {
+        var request = binaryRequest().body(Flux.empty());
 
         CloudEvent event = reader.readMono(CLOUD_EVENT_TYPE, request, Map.of()).block(TIMEOUT);
 
         assertThat(event).isNotNull();
         assertThat(event.getId()).isEqualTo("42");
         assertThat(event.getData()).isNull();
+        assertThat(event.getExtension("region")).isEqualTo("west");
     }
 
     @Test
     void readReadsBinaryEventWithEmptyBodyPublisher() {
-        var request = MockServerHttpRequest.post("/events")
-                .header("ce-specversion", "1.0")
-                .header("ce-id", "42")
-                .header("ce-source", "urn:example:source")
-                .header("ce-type", "example.created")
-                .body(Flux.empty());
+        var request = binaryRequest().body(Flux.empty());
 
         List<CloudEvent> events = reader.read(CLOUD_EVENT_TYPE, request, Map.of()).collectList().block(TIMEOUT);
 
@@ -75,12 +79,7 @@ class CloudEventHttpMessageReaderTests {
     @Test
     void readsBinaryEventWithSingleZeroLengthBuffer() {
         DataBuffer empty = DefaultDataBufferFactory.sharedInstance.wrap(new byte[0]);
-        var request = MockServerHttpRequest.post("/events")
-                .header("ce-specversion", "1.0")
-                .header("ce-id", "42")
-                .header("ce-source", "urn:example:source")
-                .header("ce-type", "example.created")
-                .body(Flux.just(empty));
+        var request = binaryRequest().body(Flux.just(empty));
 
         CloudEvent event = reader.readMono(CLOUD_EVENT_TYPE, request, Map.of()).block(TIMEOUT);
 
@@ -95,6 +94,44 @@ class CloudEventHttpMessageReaderTests {
 
         assertThat(reader.readMono(CLOUD_EVENT_TYPE, request, Map.of()).block(TIMEOUT)).isNull();
         assertThat(reader.read(CLOUD_EVENT_TYPE, request, Map.of()).collectList().block(TIMEOUT)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"application/cloudevents+json", "application/cloudeventsfoo", "application/json"})
+    void emptyPublisherWithoutSpecVersionStaysEmpty(String contentType) {
+        var request = MockServerHttpRequest.post("/events")
+                .header("Content-Type", contentType)
+                .body(Flux.empty());
+
+        assertThat(reader.readMono(CLOUD_EVENT_TYPE, request, Map.of()).block(TIMEOUT)).isNull();
+        assertThat(reader.read(CLOUD_EVENT_TYPE, request, Map.of()).collectList().block(TIMEOUT)).isEmpty();
+    }
+
+    @Test
+    void emittedBufferWithoutCloudEventHeadersStillRequiresAnEncoding() {
+        DataBuffer empty = DefaultDataBufferFactory.sharedInstance.wrap(new byte[0]);
+        var request = MockServerHttpRequest.post("/events").body(Flux.just(empty));
+
+        assertThatThrownBy(() -> reader.readMono(CLOUD_EVENT_TYPE, request, Map.of()).block(TIMEOUT))
+                .isInstanceOf(CloudEventRWException.class);
+    }
+
+    @Test
+    void emptyStructuredPublisherWithBindingHeadersStaysEmpty() {
+        var request = binaryRequest()
+                .header("Content-Type", "application/cloudevents+json")
+                .body(Flux.empty());
+
+        assertThat(reader.readMono(CLOUD_EVENT_TYPE, request, Map.of()).block(TIMEOUT)).isNull();
+    }
+
+    @Test
+    void doesNotReplaceBodyErrorsWithAHeaderOnlyEvent() {
+        RuntimeException failure = new IllegalStateException("body failed");
+        var request = binaryRequest().body(Flux.error(failure));
+
+        assertThatThrownBy(() -> reader.readMono(CLOUD_EVENT_TYPE, request, Map.of()).block(TIMEOUT))
+                .isSameAs(failure);
     }
 
 }
