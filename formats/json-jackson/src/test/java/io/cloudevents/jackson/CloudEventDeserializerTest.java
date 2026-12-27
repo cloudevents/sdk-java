@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.cfg.JsonNodeFeature;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import io.cloudevents.CloudEvent;
+import io.cloudevents.core.format.EventDeserializationException;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -161,13 +162,44 @@ public class CloudEventDeserializerTest {
     }
 
     @Test
-    void validatesLegacyDataBeforeApplyingTheBase64Field() {
-        String json = """
+    void dataBase64IsNotADataFieldInV03() {
+        byte[] payload = """
+            {"specversion":"0.3","id":"a","source":"/s","type":"test","data_base64":"AAE="}
+            """.getBytes(StandardCharsets.UTF_8);
+        JsonFormat format = new JsonFormat();
+
+        assertThatThrownBy(() -> format.deserialize(payload))
+            .isInstanceOf(EventDeserializationException.class).hasMessageContaining("data_base64");
+        CloudEvent event = format.withForceIgnoreInvalidExtensionNameDeserialization().deserialize(payload);
+        assertThat(event.getData()).isNull();
+        assertThat(event.getExtensionNames()).isEmpty();
+    }
+
+    @Test
+    void ignoringInvalidExtensionsKeepsV03Data() {
+        byte[] payload = """
+            {"data":"text","data_base64":"AAE=","datacontenttype":"text/plain",
+             "source":"/s","id":"a","type":"test","specversion":"0.3"}
+            """.getBytes(StandardCharsets.UTF_8);
+        JsonFormat format = new JsonFormat();
+
+        assertThatThrownBy(() -> format.deserialize(payload))
+            .isInstanceOf(EventDeserializationException.class).hasMessageContaining("data_base64");
+        CloudEvent event = format.withForceIgnoreInvalidExtensionNameDeserialization().deserialize(payload);
+        assertThat(event.getData().toBytes()).isEqualTo("text".getBytes(StandardCharsets.UTF_8));
+        assertThat(event.getExtensionNames()).isEmpty();
+    }
+
+    @Test
+    void validatesV03DataEvenWhenIgnoringInvalidExtensions() {
+        byte[] payload = """
             {"data":123,"data_base64":"AAE=","datacontenttype":"text/plain",
              "source":"/s","id":"a","type":"test","specversion":"0.3"}
-            """;
-        assertThatThrownBy(() -> getObjectMapper(false).readValue(json, CloudEvent.class))
-            .isInstanceOf(JsonProcessingException.class);
+            """.getBytes(StandardCharsets.UTF_8);
+        JsonFormat format = new JsonFormat().withForceIgnoreInvalidExtensionNameDeserialization();
+
+        assertThatThrownBy(() -> format.deserialize(payload))
+            .isInstanceOf(EventDeserializationException.class).hasMessageContaining("Wrong type NUMBER for attribute data");
     }
 
     @Test

@@ -173,18 +173,15 @@ class CloudEventDeserializer extends StdDeserializer<CloudEvent> {
         throws IOException {
         boolean encoded = version == SpecVersion.V03
             && "base64".equals(optionalString(p, "datacontentencoding", fields.remove("datacontentencoding")));
-        JsonNode base64 = fields.remove("data_base64");
-        if (version == SpecVersion.V1 && base64 != null && fields.data != null) {
-            throw MismatchedInputException.from(p, CloudEvent.class,
-                "CloudEvent cannot have both 'data' and 'data_base64' fields");
+        JsonNode base64 = version == SpecVersion.V1 ? fields.remove("data_base64") : null;
+        if (base64 != null) {
+            if (fields.data != null) {
+                throw MismatchedInputException.from(p, CloudEvent.class,
+                    "CloudEvent cannot have both 'data' and 'data_base64' fields");
+            }
+            return BytesCloudEventData.wrap(base64.binaryValue());
         }
-        // Preserve the legacy 0.3 behavior: validate data before applying data_base64.
-        CloudEventData data = decodeData(p, fields.data, encoded, contentType);
-        return base64 == null ? data : BytesCloudEventData.wrap(base64.binaryValue());
-    }
-
-    private static CloudEventData decodeData(JsonParser p, JsonNode data, boolean encoded, String contentType)
-        throws IOException {
+        JsonNode data = fields.data;
         if (data == null) {
             return null;
         }
