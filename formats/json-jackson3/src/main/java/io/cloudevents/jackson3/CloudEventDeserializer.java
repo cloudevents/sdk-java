@@ -23,6 +23,7 @@ import io.cloudevents.SpecVersion;
 import io.cloudevents.core.builder.CloudEventBuilder;
 import io.cloudevents.core.data.BytesCloudEventData;
 import io.cloudevents.rw.CloudEventRWException;
+import tools.jackson.core.JacksonException;
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
 import tools.jackson.databind.DeserializationContext;
@@ -163,8 +164,10 @@ class CloudEventDeserializer extends StdDeserializer<CloudEvent> {
                 fields.remaining.forEach((name, value) -> addExtension(builder, name, value));
             }
             return data == null ? builder.end() : builder.end(data);
+        } catch (JacksonException e) {
+            throw e;
         } catch (RuntimeException e) {
-            throw MismatchedInputException.from(p, CloudEvent.class, e.getMessage());
+            throw MismatchedInputException.from(p, CloudEvent.class, e.getMessage()).withCause(e);
         }
     }
 

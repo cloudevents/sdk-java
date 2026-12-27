@@ -23,6 +23,7 @@ import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.cfg.JsonNodeFeature;
+import com.fasterxml.jackson.databind.cfg.PackageVersion;
 import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
@@ -34,8 +35,8 @@ import io.cloudevents.core.builder.CloudEventBuilder;
 import io.cloudevents.core.data.BytesCloudEventData;
 import io.cloudevents.rw.CloudEventRWException;
 
-import java.nio.charset.StandardCharsets;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -101,16 +102,24 @@ class CloudEventDeserializer extends StdDeserializer<CloudEvent> {
         }
     }
 
+    // Keep references to DatatypeFeature in a separate class. Jackson before 2.14
+    // always reads null properties and cannot link the newer isEnabled overload.
+    private static final class NodeFeatures {
+        static boolean skipsNullProperties(DeserializationContext ctxt) {
+            return !ctxt.isEnabled(JsonNodeFeature.READ_NULL_PROPERTIES);
+        }
+    }
+
     private static EventFields readFields(JsonParser p, DeserializationContext ctxt) throws IOException {
         EventFields fields = new EventFields();
         if (!p.isExpectedStartObjectToken() || ctxt.isEnabled(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
-            || !ctxt.isEnabled(JsonNodeFeature.READ_NULL_PROPERTIES)) {
+            || (PackageVersion.VERSION.getMinorVersion() >= 14 && NodeFeatures.skipsNullProperties(ctxt))) {
             // Let Jackson handle non-standard input shapes and custom tree policies.
             ObjectNode node = ctxt.readValue(p, ObjectNode.class);
             if (node == null) {
                 throw MismatchedInputException.from(p, CloudEvent.class, "Expected a CloudEvent object");
             }
-            node.properties().forEach(entry -> fields.put(entry.getKey(), entry.getValue()));
+            node.fieldNames().forEachRemaining(name -> fields.put(name, node.get(name)));
             return fields;
         }
 
@@ -165,7 +174,9 @@ class CloudEventDeserializer extends StdDeserializer<CloudEvent> {
             }
             return data == null ? builder.end() : builder.end(data);
         } catch (RuntimeException e) {
-            throw MismatchedInputException.from(p, CloudEvent.class, e.getMessage());
+            MismatchedInputException failure = MismatchedInputException.from(p, CloudEvent.class, e.getMessage());
+            failure.initCause(e);
+            throw failure;
         }
     }
 

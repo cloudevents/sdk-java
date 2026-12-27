@@ -7,6 +7,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.cfg.JsonNodeFeature;
+import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
 
@@ -155,6 +156,20 @@ class CloudEventDeserializerTest {
             .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).readValue(json);
         JsonCloudEventData data = (JsonCloudEventData) event.getData();
         assertThat(data.getNode().get("price").decimalValue()).isEqualByComparingTo("0.1234567890123456789");
+    }
+
+    @Test
+    void preservesTheMappingErrorAndArrayIndex() {
+        String json = """
+            [{"specversion":"1.0","id":"a","type":"test","source":"/s"},
+             {"specversion":"1.0","type":"test","source":"/s"}]
+            """;
+
+        assertThatThrownBy(() -> getObjectMapper(false).readValue(json, CloudEvent[].class))
+            .isInstanceOfSatisfying(MismatchedInputException.class, error -> {
+                assertThat(error.getOriginalMessage()).isEqualTo("Missing mandatory id attribute");
+                assertThat(error.getPath()).singleElement().satisfies(ref -> assertThat(ref.getIndex()).isEqualTo(1));
+            });
     }
 
     @Test

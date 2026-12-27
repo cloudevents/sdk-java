@@ -167,6 +167,7 @@ class JsonFormatTest {
     void throwExpectedOnInvalidSpecversion() {
         assertThatCode(() -> getFormat().deserialize(("{\"specversion\":\"9000.1\"}").getBytes(StandardCharsets.UTF_8)))
             .hasCauseInstanceOf(MismatchedInputException.class)
+            .hasRootCauseInstanceOf(CloudEventRWException.class)
             .hasMessageContaining(CloudEventRWException.newInvalidSpecVersion("9000.1").getMessage());
     }
 
