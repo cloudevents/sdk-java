@@ -61,7 +61,7 @@ public class ProtobufFormat implements EventFormat {
 	    throws EventDeserializationException {
         try {
             final io.cloudevents.v1.proto.CloudEvent ceProto = io.cloudevents.v1.proto.CloudEvent.parseFrom(bytes);
-            return new ProtoDeserializer(ceProto).read(CloudEventBuilder::fromSpecVersion);
+            return new ProtoDeserializer(ceProto).read(CloudEventBuilder::fromSpecVersion, mapper);
         } catch (InvalidProtocolBufferException e) {
             throw new EventDeserializationException(e);
         }
