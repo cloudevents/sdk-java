@@ -33,7 +33,7 @@
 
     <properties>
         <module-name>io.cloudevents.formats.xml</module-name>
-        <xmlunit.version>2.14.0</xmlunit.version>
+        <xmlunit.version>2.14.1</xmlunit.version>
     </properties>
 
     <dependencies>
