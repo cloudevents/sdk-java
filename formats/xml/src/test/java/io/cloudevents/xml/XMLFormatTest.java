@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.w3c.dom.Document;
 import org.xmlunit.builder.DiffBuilder;
 import org.xmlunit.builder.Input;
 import org.xmlunit.diff.*;
@@ -198,6 +199,19 @@ public class XMLFormatTest {
 
     }
 
+    @Test
+    /**
+     * The round-trip comparison ignores whitespace-only text nodes, so
+     * check the text of the deserialized data directly.
+     */
+    public void deserializeKeepsWhitespaceBetweenElements() throws IOException {
+        CloudEvent ce = format.deserialize(TestUtils.getData("v1/xml_data_with_mixed_content.xml"));
+
+        assertThat(ce.getData()).isInstanceOf(XMLCloudEventData.class);
+        Document document = ((XMLCloudEventData) ce.getData()).getDocument();
+        assertThat(document.getDocumentElement().getTextContent()).isEqualTo("Hello World");
+    }
+
     public static Stream<Arguments> deserializeArgs() {
         return Stream.of(
 
@@ -209,7 +223,9 @@ public class XMLFormatTest {
             Arguments.of("v1/xml_data.xml"),
             Arguments.of("v1/xml_data_with_ns1.xml"),
             Arguments.of("v1/xml_data_with_ns2.xml"),
-            Arguments.of("v1/xml_data_with_ns3.xml")
+            Arguments.of("v1/xml_data_with_ns3.xml"),
+            Arguments.of("v1/xml_data_with_attrs.xml"),
+            Arguments.of("v1/xml_data_with_text.xml")
         );
     }
 
