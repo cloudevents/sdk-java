@@ -21,6 +21,7 @@ import java.util.Map;
 import io.cloudevents.CloudEventData;
 import io.cloudevents.SpecVersion;
 import io.cloudevents.core.format.EventFormat;
+import io.cloudevents.core.impl.StringUtils;
 import io.cloudevents.core.message.MessageWriter;
 import io.cloudevents.rw.CloudEventContextWriter;
 import io.cloudevents.rw.CloudEventRWException;
@@ -41,18 +42,37 @@ class MessageBuilderMessageWriter
 
 	private final Map<String, Object> headers = new HashMap<>();
 
+	private final boolean kafka;
+
 	public MessageBuilderMessageWriter(Map<String, Object> headers) {
+		this(headers, false);
+	}
+
+	public MessageBuilderMessageWriter(Map<String, Object> headers, boolean kafka) {
 		if (headers != null) {
 			this.headers.putAll(headers);
+		}
+		this.kafka = kafka;
+		if (kafka) {
+			// Headers of a received event must not mix with the ones of the event that is sent
+			this.headers.keySet().removeIf(MessageBuilderMessageWriter::isEventHeader);
 		}
 	}
 
 	public MessageBuilderMessageWriter() {
+		this(null);
+	}
+
+	private static boolean isEventHeader(String name) {
+		return StringUtils.startsWithIgnoreCase(name, CloudEventsHeaders.CE_PREFIX)
+				|| StringUtils.startsWithIgnoreCase(name, CloudEventsHeaders.KAFKA_CE_PREFIX)
+				|| CloudEventsHeaders.KAFKA_CONTENT_TYPE.equalsIgnoreCase(name);
 	}
 
 	@Override
 	public Message<byte[]> setEvent(EventFormat format, byte[] value) throws CloudEventRWException {
-		headers.put(CloudEventsHeaders.CONTENT_TYPE, format.serializedContentType());
+		headers.put(kafka ? CloudEventsHeaders.KAFKA_CONTENT_TYPE : CloudEventsHeaders.CONTENT_TYPE,
+				format.serializedContentType());
 		return MessageBuilder.withPayload(value).copyHeaders(headers).build();
 	}
 
@@ -68,13 +88,21 @@ class MessageBuilderMessageWriter
 
 	@Override
 	public CloudEventContextWriter withContextAttribute(String name, String value) throws CloudEventRWException {
-		headers.put(CloudEventsHeaders.CE_PREFIX + name, value);
+		if (!kafka) {
+			headers.put(CloudEventsHeaders.CE_PREFIX + name, value);
+		}
+		else if ("datacontenttype".equals(name)) {
+			headers.put(CloudEventsHeaders.KAFKA_CONTENT_TYPE, value);
+		}
+		else {
+			headers.put(CloudEventsHeaders.KAFKA_CE_PREFIX + name, value);
+		}
 		return this;
 	}
 
 	@Override
 	public MessageBuilderMessageWriter create(SpecVersion version) {
-		headers.put(CloudEventsHeaders.SPEC_VERSION, version.toString());
+		headers.put(kafka ? CloudEventsHeaders.KAFKA_SPEC_VERSION : CloudEventsHeaders.SPEC_VERSION, version.toString());
 		return this;
 	}
 

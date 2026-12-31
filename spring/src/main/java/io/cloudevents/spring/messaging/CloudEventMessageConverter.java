@@ -35,11 +35,34 @@ import java.nio.charset.StandardCharsets;
  * Message&lt;byte[]>} or {@link Message Message&lt;String>} and a {@link CloudEvent}. The
  * {@link CloudEventContext} is canonicalized, with key names given a {@code ce-} prefix in the
  * {@link MessageHeaders}. Messages with the header names of the Kafka protocol binding
- * ({@code ce_} prefix and {@code content-type}) can be read too.
+ * ({@code ce_} prefix and {@code content-type}) can be read too. Use {@link #forKafka()} to
+ * write them.
  *
  * @author Dave Syer
  */
 public class CloudEventMessageConverter implements MessageConverter {
+
+	private final boolean kafka;
+
+	public CloudEventMessageConverter() {
+		this(false);
+	}
+
+	private CloudEventMessageConverter(boolean kafka) {
+		this.kafka = kafka;
+	}
+
+	/**
+	 * Create a converter for messages that are sent to Kafka. It writes the header names of the
+	 * Kafka protocol binding, so that every CloudEvents consumer can read the records. It reads the
+	 * same messages as the default converter. Headers with a {@code ce-} or {@code ce_} prefix and
+	 * {@code content-type} are not copied from the input headers, only the event sets them.
+	 *
+	 * @return a converter that writes {@code ce_} headers and {@code content-type}
+	 */
+	public static CloudEventMessageConverter forKafka() {
+		return new CloudEventMessageConverter(true);
+	}
 
 	@Override
 	public Object fromMessage(Message<?> message, Class<?> targetClass) {
@@ -52,7 +75,7 @@ public class CloudEventMessageConverter implements MessageConverter {
 	@Override
 	public Message<?> toMessage(Object payload, MessageHeaders headers) {
 		if (payload instanceof CloudEvent event) {
-			return CloudEventUtils.toReader(event).read(new MessageBuilderMessageWriter(headers));
+			return CloudEventUtils.toReader(event).read(new MessageBuilderMessageWriter(headers, kafka));
 		}
 		return null;
 	}
