@@ -23,6 +23,7 @@ import java.util.Map;
 import io.cloudevents.CloudEvent;
 import io.cloudevents.SpecVersion;
 import io.cloudevents.core.builder.CloudEventBuilder;
+import io.cloudevents.core.message.impl.GenericStructuredMessageReader;
 import io.cloudevents.rw.CloudEventRWException;
 import org.junit.jupiter.api.Test;
 
@@ -219,6 +220,54 @@ class CloudEventMessageConverterTests {
 		assertThat(headers.get("ce-source")).isEqualTo("https://spring.io/");
 		assertThat(headers.get("ce-type")).isEqualTo("org.springframework");
 		assertThat("hello".getBytes(StandardCharsets.UTF_8).equals(message.getPayload()));
+	}
+
+	@Test
+	void fromCloudEventForKafka() {
+		CloudEvent event = CloudEventBuilder.v1().withId("A234-1234-1234").withSource(URI.create("https://spring.io/"))
+				.withType("org.springframework").withExtension("ext", "1").withData("application/json", bytes("{}")).build();
+		Message<?> message = CloudEventMessageConverter.forKafka().toMessage(event, null);
+		assertThat(message.getHeaders()).containsEntry("ce_specversion", "1.0").containsEntry("ce_id", "A234-1234-1234")
+				.containsEntry("ce_source", "https://spring.io/").containsEntry("ce_type", "org.springframework")
+				.containsEntry("ce_ext", "1").containsEntry("content-type", "application/json")
+				.doesNotContainKey("ce_datacontenttype");
+		assertThat(message.getHeaders().keySet()).noneMatch(name -> name.startsWith("ce-"));
+		assertThat(message.getPayload()).isEqualTo(bytes("{}"));
+		assertThat(converter.fromMessage(message, CloudEvent.class)).isEqualTo(event);
+	}
+
+	@Test
+	void forKafkaDropsHeadersOfReceivedEvent() {
+		CloudEvent event = CloudEventBuilder.v1().withId("new").withSource(URI.create("https://spring.io/"))
+				.withType("org.springframework").build();
+		Map<String, Object> received = Map.of("ce-specversion", "1.0", "ce-id", "old", "ce_old", "x", "content-type",
+				"application/json", "other", "kept");
+		Message<?> message = CloudEventMessageConverter.forKafka().toMessage(event, new MessageHeaders(received));
+		assertThat(message.getHeaders()).containsEntry("ce_id", "new").containsEntry("other", "kept")
+				.doesNotContainKeys("ce-specversion", "ce-id", "ce_old", "content-type");
+	}
+
+	@Test
+	void forKafkaDropsHeadersInAnyCase() {
+		CloudEvent event = CloudEventBuilder.v1().withId("new").withSource(URI.create("https://spring.io/"))
+				.withType("org.springframework").build();
+		Map<String, Object> received = Map.of("Ce-Id", "old", "CE_OLD", "x", "Content-Type", "application/json");
+		Message<?> message = CloudEventMessageConverter.forKafka().toMessage(event, new MessageHeaders(received));
+		assertThat(message.getHeaders()).containsEntry("ce_id", "new").doesNotContainKeys("Ce-Id", "CE_OLD",
+				"Content-Type");
+	}
+
+	@Test
+	void structuredEventForKafka() {
+		CloudEvent event = CloudEventBuilder.v1().withId("A234-1234-1234").withSource(URI.create("https://spring.io/"))
+				.withType("org.springframework").withData("application/json", bytes("{\"n\":1}")).build();
+		Message<?> message = GenericStructuredMessageReader.from(event, "application/cloudevents+json")
+				.read(new MessageBuilderMessageWriter(null, true));
+		assertThat(message.getHeaders()).containsEntry("content-type", "application/cloudevents+json")
+				.doesNotContainKey("ce-datacontenttype");
+		CloudEvent read = (CloudEvent) converter.fromMessage(message, CloudEvent.class);
+		assertThat(read.getId()).isEqualTo("A234-1234-1234");
+		assertThat(read.getData().toBytes()).isEqualTo(event.getData().toBytes());
 	}
 
 	@Test

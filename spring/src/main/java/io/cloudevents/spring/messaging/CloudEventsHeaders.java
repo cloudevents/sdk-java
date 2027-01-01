@@ -27,7 +27,7 @@ public class CloudEventsHeaders {
 
 	public static final String CONTENT_TYPE = CE_PREFIX + "datacontenttype";
 
-	// Header names of the Kafka protocol binding. They are only read, never written.
+	// Header names of the Kafka protocol binding. Only CloudEventMessageConverter.forKafka() writes them.
 	static final String KAFKA_CE_PREFIX = "ce_";
 
 	static final String KAFKA_SPEC_VERSION = KAFKA_CE_PREFIX + "specversion";
