@@ -142,7 +142,7 @@ public static class CloudEventMessageConverterConfiguration {
 }
 ```
 
-The converter writes headers with a `ce-` prefix.
+By default the converter writes headers with a `ce-` prefix.
 It can read those and the header names of the Kafka protocol binding, which are `content-type` and names with a `ce_` prefix.
 Use `CloudEventMessageConverter.forKafka()` to write the Kafka names, so that other CloudEvents consumers can read the records.
 
@@ -172,6 +172,8 @@ public RecordMessageConverter recordMessageConverter() {
 	return converter;
 }
 ```
+
+Version 5.1.0 and older of this module only read the `ce-` names, so update such consumers before a producer uses `forKafka()`.
 
 Use the `ByteArrayDeserializer` for the values, since the default `StringDeserializer` changes binary data.
 A `KafkaTemplate` uses the same converter when it sends a `Message` with a `CloudEvent` payload. It needs the `ByteArraySerializer` for the values.

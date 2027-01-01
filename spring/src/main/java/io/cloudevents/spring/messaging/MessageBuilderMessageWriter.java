@@ -54,7 +54,8 @@ class MessageBuilderMessageWriter
 		}
 		this.kafka = kafka;
 		if (kafka) {
-			// Headers of a received event must not mix with the ones of the event that is sent
+			// Headers of a received event must not mix with the ones of the event that is sent.
+			// The default names keep them, as before.
 			this.headers.keySet().removeIf(MessageBuilderMessageWriter::isEventHeader);
 		}
 	}

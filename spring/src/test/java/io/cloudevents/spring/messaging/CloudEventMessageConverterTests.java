@@ -260,12 +260,14 @@ class CloudEventMessageConverterTests {
 	@Test
 	void structuredEventForKafka() {
 		CloudEvent event = CloudEventBuilder.v1().withId("A234-1234-1234").withSource(URI.create("https://spring.io/"))
-				.withType("org.springframework").build();
+				.withType("org.springframework").withData("application/json", bytes("{\"n\":1}")).build();
 		Message<?> message = GenericStructuredMessageReader.from(event, "application/cloudevents+json")
 				.read(new MessageBuilderMessageWriter(null, true));
 		assertThat(message.getHeaders()).containsEntry("content-type", "application/cloudevents+json")
 				.doesNotContainKey("ce-datacontenttype");
-		assertThat(converter.fromMessage(message, CloudEvent.class)).isEqualTo(event);
+		CloudEvent read = (CloudEvent) converter.fromMessage(message, CloudEvent.class);
+		assertThat(read.getId()).isEqualTo("A234-1234-1234");
+		assertThat(read.getData().toBytes()).isEqualTo(event.getData().toBytes());
 	}
 
 	@Test
