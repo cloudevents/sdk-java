@@ -7,7 +7,7 @@ nav_order: 5
 
 [![Javadocs](http://www.javadoc.io/badge/io.cloudevents/cloudevents-spring.svg?color=green)](http://www.javadoc.io/doc/io.cloudevents/cloudevents-spring)
 
-This module provides the integration of `CloudEvent` with different Spring APIs, like MVC, WebFlux, RSocket and Messaging.
+This module provides the integration of `CloudEvent` with different Spring APIs, like MVC, WebFlux, RSocket, Messaging and AMQP.
 
 For Maven-based projects, use the following dependency:
 
@@ -173,6 +173,23 @@ public RecordMessageConverter recordMessageConverter() {
 ```
 
 Use the `ByteArrayDeserializer` for the values, since the default `StringDeserializer` changes binary data.
+
+### Spring AMQP
+
+Use `cloudevents-spring` 5.2.0 or later for Spring AMQP support. Add `spring-amqp` or `spring-rabbit` to the application and register the converter.
+
+```java
+import io.cloudevents.spring.amqp.CloudEventMessageConverter;
+
+@Bean
+public CloudEventMessageConverter cloudEventMessageConverter() {
+    return new CloudEventMessageConverter();
+}
+```
+
+The converter writes binary messages using the AMQP `content-type` property and `cloudEvents:` application properties. It keeps unrelated properties such as the correlation ID and leaves the caller's `MessageProperties` unchanged.
+
+The reader accepts both `cloudEvents:` and `cloudEvents_` headers and converts native `Date` values to UTC timestamps. It treats Spring AMQP's default `application/octet-stream` content type as unset. A registered CloudEvents content type such as `application/cloudevents+json` selects structured decoding.
 
 ### Generic Encoder and Decoder
 
