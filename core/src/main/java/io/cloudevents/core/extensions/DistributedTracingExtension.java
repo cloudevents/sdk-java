@@ -76,13 +76,9 @@ public final class DistributedTracingExtension implements CloudEventExtension {
     @Override
     public void readFrom(CloudEventExtensions extensions) {
         Object tp = extensions.getExtension(TRACEPARENT);
-        if (tp != null) {
-            this.traceparent = tp.toString();
-        }
+        this.traceparent = tp == null ? null : tp.toString();
         Object ts = extensions.getExtension(TRACESTATE);
-        if (ts != null) {
-            this.tracestate = ts.toString();
-        }
+        this.tracestate = ts == null ? null : ts.toString();
     }
 
     @Override

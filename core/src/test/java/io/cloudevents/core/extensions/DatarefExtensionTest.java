@@ -60,4 +60,18 @@ public class DatarefExtensionTest {
         assertThat(datarefExtension).isNotNull();
         assertThat(datarefExtension.getDataref()).isEqualTo(URI.create("http://example"));
     }
+
+    @Test
+    public void readingEventWithoutDatarefClearsPreviousValue() {
+        DatarefExtension extension = new DatarefExtension();
+        extension.setDataref(URI.create("https://example.com/old"));
+        CloudEvent event = CloudEventBuilder.v1()
+            .withId("id").withType("example").withSource(URI.create("urn:test")).build();
+
+        extension.readFrom(event);
+
+        assertThat(extension.getDataref()).isNull();
+        assertThat(extension.getValue(DatarefExtension.DATAREF)).isNull();
+        assertThat(CloudEventBuilder.from(event).withExtension(extension).build()).isEqualTo(event);
+    }
 }

@@ -59,15 +59,13 @@ public final class DatarefExtension implements CloudEventExtension {
     @Override
     public void readFrom(CloudEventExtensions extensions) {
         Object value = extensions.getExtension(DATAREF);
-        if (value != null) {
-            this.dataref = URI.create(value.toString());
-        }
+        this.dataref = value == null ? null : URI.create(value.toString());
     }
 
     @Override
     public Object getValue(String key) {
         if (DATAREF.equals(key)) {
-            return this.dataref.toString();
+            return this.dataref == null ? null : this.dataref.toString();
         }
         throw ExtensionUtils.generateInvalidKeyException(this.getClass(), key);
     }

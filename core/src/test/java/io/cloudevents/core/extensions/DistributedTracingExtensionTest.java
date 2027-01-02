@@ -68,4 +68,25 @@ public class DistributedTracingExtensionTest {
         assertThat(tracing.getTracestate()).isEqualTo("state");
 
     }
+
+    @Test
+    public void readingAnotherEventReplacesTraceContext() {
+        DistributedTracingExtension extension = new DistributedTracingExtension();
+        extension.setTraceparent("old");
+        extension.setTracestate("previous");
+        CloudEvent event = CloudEventBuilder.v1()
+            .withId("id").withType("example").withSource(URI.create("urn:test"))
+            .withExtension(DistributedTracingExtension.TRACEPARENT, "new").build();
+
+        extension.readFrom(event);
+
+        assertThat(extension.getTraceparent()).isEqualTo("new");
+        assertThat(extension.getTracestate()).isNull();
+
+        CloudEvent rebuilt = CloudEventBuilder.from(event)
+            .withoutExtension(DistributedTracingExtension.TRACEPARENT)
+            .withExtension(extension)
+            .build();
+        assertThat(rebuilt).isEqualTo(event);
+    }
 }
