@@ -16,8 +16,10 @@
 package io.cloudevents.spring.webflux;
 
 import io.cloudevents.CloudEvent;
+import io.cloudevents.core.message.Encoding;
 import io.cloudevents.core.message.MessageReader;
 import io.cloudevents.spring.http.CloudEventHttpUtils;
+import io.cloudevents.spring.http.CloudEventsHeaders;
 import org.springframework.core.ResolvableType;
 import org.springframework.core.io.buffer.DataBufferUtils;
 import org.springframework.http.HttpHeaders;
@@ -70,7 +72,16 @@ public class CloudEventHttpMessageReader implements HttpMessageReader<CloudEvent
 				throw new IllegalArgumentException(e);
 			}
 		});
-		return body.map(bytes -> CloudEventHttpUtils.toReader(headers, () -> bytes)).map(MessageReader::toEvent);
+		return body.map(bytes -> CloudEventHttpUtils.toReader(headers, () -> bytes))
+				.switchIfEmpty(Mono.defer(() -> {
+					// A binary event can be carried entirely in the headers.
+					if (headers.getFirst(CloudEventsHeaders.SPEC_VERSION) == null) {
+						return Mono.empty();
+					}
+					MessageReader reader = CloudEventHttpUtils.toReader(headers, () -> null);
+					return reader.getEncoding() == Encoding.BINARY ? Mono.just(reader) : Mono.empty();
+				}))
+				.map(MessageReader::toEvent);
 	}
 
 }

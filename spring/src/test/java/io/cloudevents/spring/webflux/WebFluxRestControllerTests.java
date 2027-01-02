@@ -129,6 +129,20 @@ class WebFluxRestControllerTests {
             .expectBody(String.class).isEqualTo(BODY);
     }
 
+    @Test
+    void headerOnlyBinaryEventReachesTheHandler() {
+        testClient.post()
+            .uri("echo-event")
+            .header("ce-specversion", "1.0")
+            .header("ce-id", "42")
+            .header("ce-type", "io.spring.event")
+            .header("ce-source", "https://spring.io/events")
+            .exchange()
+            .expectStatus().isOk()
+            .expectHeader().valueEquals("ce-id", "42")
+            .expectBody().isEmpty();
+    }
+
     @SpringBootApplication
     @RestController
     static class TestApplication {
@@ -139,6 +153,11 @@ class WebFluxRestControllerTests {
                 .withSource(URI.create("https://spring.io/foos")).withType("io.spring.event.Foo").build();
             HttpHeaders outgoing = CloudEventHttpUtils.toHttp(attributes);
             return ResponseEntity.ok().headers(outgoing).body(foo);
+        }
+
+        @PostMapping("/echo-event")
+        public Mono<CloudEvent> echoEvent(@RequestBody Mono<CloudEvent> body) {
+            return body;
         }
 
         @PostMapping("/event")
