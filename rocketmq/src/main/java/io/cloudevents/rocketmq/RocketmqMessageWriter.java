@@ -62,7 +62,13 @@ final class RocketmqMessageWriter implements MessageWriter<CloudEventWriter<Mess
         }
         String propertyName = RocketmqConstants.ATTRIBUTES_TO_PROPERTY_NAMES.get(name);
         if (propertyName == null) {
-            propertyName = name;
+            propertyName = RocketmqConstants.CE_PREFIX + name;
+            if (RocketmqConstants.PROPERTY_CONTENT_TYPE.equals(propertyName)) {
+                // The binary reader treats CE_contenttype as the content type, so an extension
+                // with that property name would overwrite datacontenttype or invent one.
+                throw CloudEventRWException.newOther("Cannot write extension '" + name
+                    + "' in RocketMQ binary mode because '" + propertyName + "' is reserved for the content type");
+            }
         }
         messageProperties.put(propertyName, value);
         return this;
