@@ -21,6 +21,8 @@ import com.google.protobuf.util.JsonFormat;
 import io.cloudevents.core.builder.CloudEventBuilder;
 import io.cloudevents.core.format.EventFormat;
 import io.cloudevents.core.provider.EventFormatProvider;
+import io.cloudevents.core.data.BytesCloudEventData;
+import io.cloudevents.rw.CloudEventDataMapper;
 import io.cloudevents.v1.proto.CloudEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,6 +34,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.Reader;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.net.URL;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -208,6 +211,16 @@ class ProtobufFormatTest {
         io.cloudevents.CloudEvent act3 = format.deserialize(raw3);
         assertThat(event).withFailMessage("Mismatch on 3rd round trip").isEqualTo(act3);
 
+    }
+
+    @Test
+    public void testDeserializeAppliesDataMapper() {
+        CloudEventDataMapper<BytesCloudEventData> mapper =
+            ignored -> BytesCloudEventData.wrap("mapped".getBytes(StandardCharsets.UTF_8));
+
+        io.cloudevents.CloudEvent output = format.deserialize(format.serialize(V1_WITH_TEXT_DATA), mapper);
+
+        assertThat(new String(output.getData().toBytes(), StandardCharsets.UTF_8)).isEqualTo("mapped");
     }
 
     private byte[] getProtoData(String filename) throws IOException {
