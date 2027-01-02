@@ -12,7 +12,7 @@ Using the Java SDK you can:
 -   Access, create and manipulate `CloudEvent` inside your application.
 -   Serialize and deserialize `CloudEvent` back and forth using the _CloudEvents
     Event Format_, like JSON.
--   Read and write `CloudEvent` back and forth to HTTP, Kafka, AMQP using the
+-   Read and write `CloudEvent` back and forth to HTTP, Kafka, AMQP and NATS using the
     _CloudEvents Protocol Binding_ implementations we provide for a wide range
     of well-known Java frameworks/libraries.
 
@@ -50,7 +50,7 @@ Supported features of the specification:
 |              - [Proto](formats/protobuf)               |                  :heavy_check_mark:                   |                  :heavy_check_mark:                   |
 |            [Kafka Protocol Binding](kafka)             |                  :heavy_check_mark:                   |                  :heavy_check_mark:                   |
 |                 MQTT Protocol Binding                  |                          :x:                          |                          :x:                          |
-|                 NATS Protocol Binding                  |                          :x:                          |                          :x:                          |
+|              [NATS Protocol Binding](nats)             |                  :heavy_check_mark:                   |                  :heavy_check_mark:                   |
 |                        Web hook                        |                          :x:                          |                          :x:                          |
 
 <sub>† Source/artifacts hosted externally</sub>
