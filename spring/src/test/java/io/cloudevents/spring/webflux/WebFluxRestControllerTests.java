@@ -38,6 +38,7 @@ import org.springframework.web.reactive.config.WebFluxConfigurer;
 import reactor.core.publisher.Mono;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -129,6 +130,24 @@ class WebFluxRestControllerTests {
             .expectBody(String.class).isEqualTo(BODY);
     }
 
+    @Test
+    void requestResponseEventsWithEncodedHeaders() {
+        testClient.post()
+            .uri("subject")
+            .header("ce-id", "12345")
+            .header("ce-specversion", "1.0")
+            .header("ce-type", "io.spring.event")
+            .header("ce-source", "https://spring.io/events")
+            .header("ce-subject", "%20100%25 %22sure%22 %E2%82%AC")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(BODY)
+            .exchange()
+            .expectStatus().isOk()
+            .expectHeader().valueEquals("ce-subject", "%20100%25 %22sure%22 %E2%82%AC")
+            .expectHeader().valueEquals(HttpHeaders.CONTENT_TYPE, "text/plain; charset=\"utf-8\"")
+            .expectBody(String.class).isEqualTo(" 100% \"sure\" \u20AC");
+    }
+
     @SpringBootApplication
     @RestController
     static class TestApplication {
@@ -146,6 +165,12 @@ class WebFluxRestControllerTests {
             return body.map(event -> CloudEventBuilder.from(event).withId(UUID.randomUUID().toString())
                 .withSource(URI.create("https://spring.io/foos")).withType("io.spring.event.Foo")
                 .withData(event.getData().toBytes()).build());
+        }
+
+        @PostMapping("/subject")
+        public Mono<CloudEvent> subject(@RequestBody Mono<CloudEvent> body) {
+            return body.map(event -> CloudEventBuilder.from(event)
+                .withData("text/plain; charset=\"utf-8\"", event.getSubject().getBytes(StandardCharsets.UTF_8)).build());
         }
 
         @Configuration

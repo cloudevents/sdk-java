@@ -21,6 +21,7 @@ import io.cloudevents.CloudEventData;
 import io.cloudevents.SpecVersion;
 import io.cloudevents.core.format.EventFormat;
 import io.cloudevents.core.message.MessageWriter;
+import io.cloudevents.core.message.impl.HttpHeaderValues;
 import io.cloudevents.rw.CloudEventRWException;
 import io.cloudevents.rw.CloudEventWriter;
 
@@ -52,7 +53,7 @@ public final class RestfulWSClientMessageWriter implements CloudEventWriter<Void
         if (headerName == null) {
             headerName = CloudEventsHeaders.CE_PREFIX + name;
         }
-        this.context.getHeaders().add(headerName, value);
+        this.context.getHeaders().add(headerName, HttpHeaderValues.encode(name, value));
         return this;
     }
 

@@ -21,6 +21,7 @@ import io.cloudevents.SpecVersion;
 import io.cloudevents.core.data.BytesCloudEventData;
 import io.cloudevents.core.impl.StringUtils;
 import io.cloudevents.core.message.impl.BaseGenericBinaryMessageReaderImpl;
+import io.cloudevents.core.message.impl.HttpHeaderValues;
 
 import java.util.Locale;
 import java.util.function.BiConsumer;
@@ -59,7 +60,8 @@ public class HttpMessageReader extends BaseGenericBinaryMessageReaderImpl<String
 
     @Override
     protected void forEachHeader(BiConsumer<String, String> fn) {
-        forEachHeader.accept(fn);
+        forEachHeader.accept((key, value) ->
+            fn.accept(key, isCloudEventsHeader(key) ? HttpHeaderValues.decode(key, value) : value));
     }
 
     @Override

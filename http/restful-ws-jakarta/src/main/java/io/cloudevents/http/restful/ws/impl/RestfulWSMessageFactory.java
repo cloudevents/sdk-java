@@ -19,7 +19,9 @@ package io.cloudevents.http.restful.ws.impl;
 
 import io.cloudevents.core.message.MessageReader;
 import io.cloudevents.core.message.impl.GenericStructuredMessageReader;
+import io.cloudevents.core.message.impl.HttpHeaderValues;
 import io.cloudevents.core.message.impl.MessageUtils;
+import io.cloudevents.core.v1.CloudEventV1;
 
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
@@ -34,7 +36,7 @@ public final class RestfulWSMessageFactory {
         return MessageUtils.parseStructuredOrBinaryMessage(
             () -> headers.getFirst(HttpHeaders.CONTENT_TYPE),
             format -> new GenericStructuredMessageReader(format, payload),
-            () -> headers.getFirst(CloudEventsHeaders.SPEC_VERSION),
+            () -> HttpHeaderValues.decode(CloudEventV1.SPECVERSION, headers.getFirst(CloudEventsHeaders.SPEC_VERSION)),
             sv -> new BinaryRestfulWSMessageReaderImpl(sv, headers, payload)
         );
     }
