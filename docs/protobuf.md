@@ -9,7 +9,7 @@ nav_order: 4
 
 This module provides the Protocol Buffer (protobuf) `EventFormat` implementation using the Java
 Protobuf runtime and classes generated from the CloudEvents
-[proto spec](https://github.com/cloudevents/spec/blob/v1.0.1/spec.proto).
+[proto spec](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/formats/cloudevents.proto).
 
 # Setup
 For Maven-based projects, use the following dependency:
@@ -22,7 +22,12 @@ For Maven-based projects, use the following dependency:
 </dependency>
 ```
 
-No further configuration is required is use the module.
+If a framework BOM manages `protobuf-java`, check that it selects a
+[compatible runtime](https://protobuf.dev/support/cross-version-runtime-guarantee/).
+A runtime older than the code generator used by `cloudevents-protobuf` can
+fail when loading the generated classes. Align the Protobuf BOM with the
+version in the [module POM](https://github.com/cloudevents/sdk-java/blob/main/formats/protobuf/pom.xml)
+for your SDK release.
 
 ## Using the Protobuf Event Format
 
@@ -33,6 +38,7 @@ import io.cloudevents.CloudEvent;
 import io.cloudevents.core.format.ContentType;
 import io.cloudevents.core.provider.EventFormatProvider;
 import io.cloudevents.core.builder.CloudEventBuilder;
+import java.net.URI;
 
 CloudEvent event = CloudEventBuilder.v1()
     .withId("hello")
@@ -40,7 +46,7 @@ CloudEvent event = CloudEventBuilder.v1()
     .withSource(URI.create("http://localhost"))
     .build();
 
-byte[]serialized = EventFormatProvider
+byte[] serialized = EventFormatProvider
     .getInstance()
     .resolveFormat(ContentType.PROTO)
     .serialize(event);
@@ -48,6 +54,32 @@ byte[]serialized = EventFormatProvider
 
 The `EventFormatProvider` will automatically resolve the `ProtobufFormat` using the
 `ServiceLoader` APIs.
+
+### Event batches
+
+Use `cloudevents-protobuf` 5.2.0 or later for batches. The 5.1.0 dependency
+above supports single events.
+
+The [Protobuf Batch Format](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/formats/protobuf-format.md#5-batch-format)
+uses `application/cloudevents-batch+protobuf`. Resolve this media type separately
+and pass the event from the previous example in a list.
+
+```java
+import io.cloudevents.core.format.BatchEventFormat;
+import io.cloudevents.protobuf.ProtobufFormat;
+import java.util.List;
+
+BatchEventFormat format = EventFormatProvider.getInstance()
+    .resolveBatchFormat(ProtobufFormat.BATCH_CONTENT_TYPE);
+byte[] batch = format.serializeBatch(List.of(event));
+List<CloudEvent> events = format.deserializeBatch(batch);
+```
+
+The `CloudEventBatch` message preserves event order. Events may have different
+sources and payloads, but must share a `specversion`. An invalid event fails
+the whole batch. An empty batch encodes to zero bytes. If an HTTP framework
+treats a zero-length body as missing, make the request body optional and
+map an absent body to an empty list when the batch media type is present.
 
 ## Passing Protobuf messages as CloudEvent data.
 
