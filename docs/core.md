@@ -51,6 +51,48 @@ Object someExtension = event.getExtension("myextension");
 CloudEventData data = event.getData();
 ```
 
+### Sharing custom validation rules
+
+A shared library can enforce an application rule each time a v1 or v0.3
+builder calls `build()`. For example, to require a nonblank `tenant` extension,
+include this validator in the library.
+
+```java
+package example;
+
+import io.cloudevents.CloudEvent;
+import io.cloudevents.core.validator.CloudEventValidator;
+
+public final class TenantValidator implements CloudEventValidator {
+    @Override
+    public void validate(CloudEvent event) {
+        if (!(event.getExtension("tenant") instanceof String tenant) || tenant.isBlank()) {
+            throw new IllegalArgumentException("Missing or invalid tenant");
+        }
+    }
+}
+```
+
+In the same library, create
+`src/main/resources/META-INF/services/io.cloudevents.core.validator.CloudEventValidator`
+with the following line.
+
+```text
+example.TenantValidator
+```
+
+Add the library to the application's runtime classpath. Call
+`.withExtension("tenant", "sales")` before `.build()` to satisfy the rule.
+After checking the required attributes, the builder runs the validators and
+propagates any exception to the caller. The rule also applies when the SDK
+uses a builder to read an incoming event.
+
+The SDK discovers validators once using `ServiceLoader` and reuses their
+instances across threads. Keep validators stateless or thread-safe. Make
+sure the first thread to build an event can see the service descriptor.
+Starting with 5.2.0, if that thread's context class loader finds no
+validators, the SDK also tries the class loader of `CloudEventValidator`.
+
 ### Creating and accessing to the event data
 
 `CloudEventData` is an abstraction that can wrap any kind of data payload, while
