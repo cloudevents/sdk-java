@@ -60,7 +60,12 @@ public class CloudEventProducer {
 }
 ```
 
-You can configure the Encoding and EventFormat to use to emit the event.
+For structured messages, set `cloudevents.serializer.encoding=STRUCTURED` and
+configure an event format available on the classpath. For example, with the
+CloudEvents JSON module, set `cloudevents.serializer.event_format=application/cloudevents+json`.
+If your configuration system converts underscores to dots (as in Quarkus
+Reactive Messaging), you can use `cloudevents.serializer.event.format` instead.
+The original `event_format` key takes precedence when both are present.
 
 Check out the
 [`CloudEventSerializer`](https://github.com/cloudevents/sdk-java/tree/main/kafka/src/main/java/io/cloudevents/kafka/CloudEventSerializer.java)

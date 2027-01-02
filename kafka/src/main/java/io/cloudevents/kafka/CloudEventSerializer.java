@@ -47,6 +47,12 @@ public class CloudEventSerializer implements Serializer<CloudEvent> {
      */
     public final static String EVENT_FORMAT_CONFIG = "cloudevents.serializer.event_format";
 
+    /**
+     * Alias for {@link #EVENT_FORMAT_CONFIG} for environments that map underscores to dots.
+     * When both keys are present, {@link #EVENT_FORMAT_CONFIG} takes precedence.
+     */
+    public static final String EVENT_FORMAT_CONFIG_DOTTED = "cloudevents.serializer.event.format";
+
     private Encoding encoding = Encoding.BINARY;
     private EventFormat format = null;
 
@@ -65,16 +71,18 @@ public class CloudEventSerializer implements Serializer<CloudEvent> {
         }
 
         if (this.encoding == Encoding.STRUCTURED) {
-            Object eventFormatConfig = configs.get(EVENT_FORMAT_CONFIG);
+            String formatKey = !configs.containsKey(EVENT_FORMAT_CONFIG) && configs.containsKey(EVENT_FORMAT_CONFIG_DOTTED)
+                ? EVENT_FORMAT_CONFIG_DOTTED : EVENT_FORMAT_CONFIG;
+            Object eventFormatConfig = configs.get(formatKey);
             if (eventFormatConfig instanceof String string) {
                 this.format = EventFormatProvider.getInstance().resolveFormat(string);
                 if (this.format == null) {
-                    throw new IllegalArgumentException(EVENT_FORMAT_CONFIG + " cannot be resolved with " + eventFormatConfig);
+                    throw new IllegalArgumentException(formatKey + " cannot be resolved with " + eventFormatConfig);
                 }
             } else if (eventFormatConfig instanceof EventFormat eventFormat) {
                 this.format = eventFormat;
             } else {
-                throw new IllegalArgumentException(EVENT_FORMAT_CONFIG + " cannot be null and can be of type String or " + EventFormat.class.getCanonicalName());
+                throw new IllegalArgumentException(formatKey + " cannot be null and can be of type String or " + EventFormat.class.getCanonicalName());
             }
         }
     }
